@@ -407,3 +407,15 @@ test('interval_repeats_minutes_and_hours', () => {
     eq(t.dueReminders(new Date(NOWMS + 20 * 60e3)).length, 1, 'fires again 20 min later');
     eq(TaskList.fromJSON({ version: 1, tasks: [{ id: 'a', title: 'A', due: '2026-12-03T14:00', repeat: { every: 5, unit: 'minute' } }] }).items[0].repeat.unit, 'minute', 'loads');
 });
+
+test('after_n_mins_and_remind_me_to', () => {
+    const p = parse('after 5 mins tell me to drnk water', NOW);
+    eq(p.title, 'drnk water', 'title'); eq(F(p.due), '2026-12-03T14:05', 'after 5 mins');
+    const q = parse('Remind me in 10 minutes to call mom', NOW);
+    eq(q.title, 'Call mom', 'remind me … to'); eq(F(q.due), '2026-12-03T14:10', 'in 10 minutes');
+    eq(F(parse('Stretch in an hour', NOW).due), '2026-12-03T15:00', 'an hour');
+    eq(F(parse('Tea in a min', NOW).due), '2026-12-03T14:01', 'a min');
+    eq(F(parse('Trip after 2 days', NOW).due), '2026-12-05T09:00', 'after 2 days');
+    eq(parse('Read after dinner', NOW).title, 'Read after dinner', 'plain "after" kept');
+    eq(parse('Tell me a joke', NOW).title, 'Tell me a joke', 'only "tell me to" is dropped');
+});

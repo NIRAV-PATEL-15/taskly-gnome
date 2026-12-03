@@ -40,7 +40,8 @@ It's the sibling of [Authora](https://github.com/NIRAV-PATEL-15/authora-gnome) (
 | `Call mom tomorrow 6pm` | "Call mom", tomorrow at 18:00 |
 | `Dentist next friday` | "Dentist", Friday of next week at 09:00 |
 | `Party 24 dec 7pm` · `Renew 2027-03-02` | the given date |
-| `Tea in 30 min` · `Stretch in 2 hours` | a reminder that long from now |
+| `Tea in 30 min` · `Stretch in 2 hours` · `Call back in an hour` | a reminder that long from now |
+| `after 5 mins tell me to drink water` | "drink water" in 5 minutes ("remind me to" / "tell me to" are dropped) |
 | `Ship it tonight` | today at 20:00 |
 | `Pay gas bill every month on 15th #home !` | on list **#home**, starred (`!`) |
 | `Rent every month on last day` | the last day of every month |
@@ -48,7 +49,7 @@ It's the sibling of [Authora](https://github.com/NIRAV-PATEL-15/authora-gnome) (
 
 What it understands:
 - **Dates:** `today`, `tomorrow`, `tonight`, a weekday (`friday`, `next friday`; short names need a cue: `on fri`,
-  `next sat`), `5 dec` or `dec 5`, `29 feb` (the next leap year), `2026-12-24`, `in N days|hours|min`.
+  `next sat`), `5 dec` or `dec 5`, `29 feb` (the next leap year), `2026-12-24`, `in N days|hours|min` (or `after N …`, `in an hour`).
 - **Times:** `10am`, `6:30pm`, `18:00`, `at 7pm`, `noon`, `midnight`.
 - **Repeats:** `hourly`, `daily`, `weekly`, `monthly`, `yearly`, `every N min|hours|days|weeks|months|years`, `every weekday`,
   `every mon and thu`, `every month on 15th` / `on last day`.

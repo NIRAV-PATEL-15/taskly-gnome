@@ -98,8 +98,8 @@ function parse(text, now, opts = {}) {
         }
     }) ||
     take(w('tomorrow'), () => (o.day = R.addDays(today, 1))) ||
-    take(w('in\\s+(\\d+)\\s+(days?|hours?|hrs?|min|mins|minutes?)'), m => {
-        const n = +m[1], u = m[2].toLowerCase();
+    take(w('(?:in|after)\\s+(\\d+|an?)\\s+(days?|hours?|hrs?|min|mins|minutes?)'), m => {
+        const n = /^an?$/i.test(m[1]) ? 1 : +m[1], u = m[2].toLowerCase();
         if (u.startsWith('d')) {
             o.day = R.addDays(today, n);
         } else {
@@ -129,6 +129,8 @@ function parse(text, now, opts = {}) {
     // Title: drop an "on/at/by/for" left right before a cut piece ("Buy gift for wednesday"), then the marks
     let title = s.replace(/(^|\s)(on|at|by|for|from)\s+(?=\u0002)/gi, '$1').replace(/\u0002/g, ' ')
         .replace(/\s+/g, ' ').trim();
+    // "remind me to …", "tell me to …" say nothing about the task itself
+    title = title.replace(/^(?:please\s+)?(?:remind|tell|ping)\s+me\s+to\s+/i, '');
     title = title.replace(/\u0001(\d+)\u0001/g, (_m, i) => literals[+i]);
     if (/^[A-Z]/.test(text.trim()) && /^[a-z]/.test(title))
         title = title[0].toUpperCase() + title.slice(1);
