@@ -18,9 +18,13 @@ class TasklyIndicator extends PanelMenu.Button {
         super._init(0.0, 'Taskly', false);
         this._ctx = ctx;
         const gicon = Gio.icon_new_for_string(Me.dir.get_child('icons').get_child('taskly-symbolic.svg').get_path());
-        const box = new St.BoxLayout({ style_class: 'taskly-indicator' });
+        // The badge is overlaid on the icon's top-right corner. No negative margins: in the top bar they gave the
+        // box a negative width, and GNOME then stopped drawing the whole bar.
+        const box = new St.Widget({ style_class: 'taskly-indicator', layout_manager: new Clutter.BinLayout(),
+            y_align: Clutter.ActorAlign.CENTER });
         box.add_child(new St.Icon({ gicon, style_class: 'system-status-icon' }));
-        this._badge = new St.Label({ style_class: 'taskly-badge', y_align: Clutter.ActorAlign.START, visible: false });
+        this._badge = new St.Label({ style_class: 'taskly-badge', x_align: Clutter.ActorAlign.END,
+            y_align: Clutter.ActorAlign.START, x_expand: true, y_expand: true, visible: false });
         box.add_child(this._badge);
         this.add_child(box);
 

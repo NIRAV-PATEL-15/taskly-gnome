@@ -37,9 +37,9 @@ chmod +x "$SB/inner.sh"
 env -i HOME="$SB/home" XDG_RUNTIME_DIR="$SB/run" PATH=/usr/bin:/bin SB="$SB" \
   ENABLED="$ENABLED" TASKLY_SHOTS="${TASKLY_SHOTS:-}" timeout 120 dbus-run-session -- "$SB/inner.sh" >/dev/null 2>&1 || true
 STATE=$(grep -oE "'state': <[0-9.]+>" "$SB/info.txt" || true)
-ERRORS=$(grep -iE "taskly.*(error|exception)|JS ERROR|re-add keybinding" "$SB/shell.log" || true)
+ERRORS=$(grep -iE "taskly.*(error|exception)|JS ERROR|re-add keybinding|tried to allocate a size of -" "$SB/shell.log" || true)
 DATA_OK=$([[ -s "$SB/home/.local/share/taskly/tasks.json" ]] && echo yes || echo no)
 PROBE=$(grep -o "TASKLY PROBE OK.*" "$SB/shell.log" || true)
 echo "Wayland (no Xwayland): ${STATE:-no state reported}; tasks saved: $DATA_OK; ui probe: ${PROBE:-did not finish}; loaded: $ENABLED"
 if [[ "$STATE" == "'state': <1.0>" && -z "$ERRORS" && "$DATA_OK" == yes && -n "$PROBE" ]]; then echo "WAYLAND SMOKE TEST PASSED"; exit 0; fi
-grep -iE -A8 "JS ERROR|probe" "$SB/shell.log" | head -40; echo "WAYLAND SMOKE TEST FAILED"; exit 1
+[[ -n "$ERRORS" ]] && echo "$ERRORS" | sort | uniq -c | head -10; grep -iE -A8 "JS ERROR|probe" "$SB/shell.log" | head -40; echo "WAYLAND SMOKE TEST FAILED"; exit 1

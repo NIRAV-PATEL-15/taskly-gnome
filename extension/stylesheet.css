@@ -2,10 +2,9 @@
    muted red for Overdue. Dark rules are the base (.taskly-popup ...); .taskly-light overrides come after them. */
 
 /* ---------- top bar ---------- */
-.taskly-indicator { spacing: 0; }
 .taskly-badge {
-  font-size: 9px; font-weight: bold; color: #111111; background-color: #e6e6ea; border-radius: 99px;
-  padding: 0 4px; min-width: 9px; margin-left: -6px; margin-top: 2px; text-align: center;
+  font-size: 8px; font-weight: bold; color: #111111; background-color: #e6e6ea; border-radius: 99px;
+  padding: 0 3px; min-width: 7px; text-align: center;
 }
 
 /* ---------- frame ---------- */
