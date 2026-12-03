@@ -10,6 +10,7 @@ const R = Me.imports.recur;
 const { TaskList } = Me.imports.tasks;
 const { Store } = Me.imports.store;
 const { TasklyMenu } = Me.imports.menu;
+const { Reminders } = Me.imports.reminders;
 
 const Indicator = GObject.registerClass(
 class TasklyIndicator extends PanelMenu.Button {
@@ -141,10 +142,21 @@ class Extension {
             this._started();
     }
 
-    /** Called once the tasks are loaded (and on every enable after that). */
+    /** Called once the tasks are loaded (and on every enable after that). Reminders also run on the lock screen. */
     _started() {
         this._purge(false);
         this._indicator.update();
+        this._reminders = new Reminders({
+            tasks: this._s.tasks, settings: this._settings, changed: () => this._changed(),
+            openTask: id => this.openTask(id),
+            openMenu: () => this._indicator && this._indicator.container.visible && this._indicator.menu.open(),
+            onTick: () => {
+                this._purge(false);
+                if (this._indicator)
+                    this._indicator.update();
+            },
+        });
+        this._reminders.start();
     }
 
     /** Remove old done tasks, at most once a day unless forced (setting changed). */
@@ -181,6 +193,9 @@ class Extension {
     }
 
     disable() {
+        if (this._reminders)
+            this._reminders.stop();
+        this._reminders = null;
         Main.wm.removeKeybinding('toggle-taskly');
         if (this._modeId)
             Main.sessionMode.disconnect(this._modeId);

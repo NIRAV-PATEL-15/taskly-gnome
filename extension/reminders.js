@@ -1,0 +1,120 @@
+'use strict';
+// Reminder scheduler: every 30 s, notify for tasks whose due time has come. Notifications have Done and Snooze
+// actions and also show on the lock screen. A reminder fires once per due time (TaskList keeps lastNotified).
+const { GLib } = imports.gi;
+const Main = imports.ui.main;
+const MessageTray = imports.ui.messageTray;
+const Me = imports.misc.extensionUtils.getCurrentExtension();
+const R = Me.imports.recur;
+
+const TICK_S = 30;
+const MAX_SINGLE = 3; // more due at once (e.g. after a weekend off) -> one summary notification
+
+var Reminders = class Reminders {
+    /** opts: { tasks: TaskList, settings, changed(), openTask(id), openMenu(), onTick() } */
+    constructor(opts) {
+        this._o = opts;
+        this._timer = 0;
+        this._source = null;
+    }
+
+    start() {
+        if (this._timer)
+            return;
+        this.check();
+        this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, TICK_S, () => {
+            this.check();
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    stop() {
+        if (this._timer)
+            GLib.source_remove(this._timer);
+        this._timer = 0;
+        if (this._source)
+            this._source.destroy();
+        this._source = null;
+    }
+
+    check() {
+        const { tasks, settings } = this._o;
+        const now = new Date();
+        const due = tasks.dueReminders(now);
+        if (due.length) {
+            if (settings.get_boolean('notifications')) {
+                if (due.length > MAX_SINGLE)
+                    this._summary(due.length);
+                else
+                    due.forEach(t => this._notify(t, now));
+                if (settings.get_boolean('sound'))
+                    this._sound();
+            }
+            due.forEach(t => tasks.markNotified(t.id));
+            this._o.changed();
+        }
+        if (this._o.onTick)
+            this._o.onTick(now);
+    }
+
+    _ensureSource() {
+        if (!this._source) {
+            this._source = new MessageTray.Source('Taskly', 'alarm-symbolic');
+            this._source.connect('destroy', () => (this._source = null));
+            Main.messageTray.add(this._source);
+        }
+        return this._source;
+    }
+
+    _notify(task, now) {
+        const source = this._ensureSource();
+        const bits = [R.dueLabel(R.parseLocal(task.due), now)];
+        if (task.repeat)
+            bits.push(`↻ ${R.repeatLabel(task.repeat)}`);
+        if (task.list)
+            bits.push(`#${task.list}`);
+        const n = new MessageTray.Notification(source, task.title, bits.join(' · '));
+        n.setUrgency(MessageTray.Urgency.HIGH);
+        n.setTransient(false);
+        n.taskId = task.id;
+        const id = task.id;
+        const act = fn => () => {
+            if (!this._timer || !this._o.tasks.get(id))
+                return;
+            fn();
+            this._o.changed();
+        };
+        n.addAction('Done', act(() => {
+            if (!this._o.tasks.get(id).done)
+                this._o.tasks.toggle(id);
+        }));
+        n.addAction('10 min', act(() => this._o.tasks.snooze(id, Date.now() + 10 * 60e3)));
+        n.addAction('1 hour', act(() => this._o.tasks.snooze(id, Date.now() + 60 * 60e3)));
+        n.addAction('Tomorrow', act(() => {
+            const t = this._o.tasks.get(id);
+            const at = R.parseLocal(t.due);
+            const tomorrow = R.addDays(new Date(), 1);
+            tomorrow.setHours(at.getHours(), at.getMinutes(), 0, 0);
+            this._o.tasks.snooze(id, tomorrow.getTime());
+        }));
+        n.connect('activated', () => this._o.openTask(id));
+        source.showNotification(n);
+    }
+
+    _summary(count) {
+        const source = this._ensureSource();
+        const n = new MessageTray.Notification(source, `${count} reminders missed`, 'Open Taskly to see them');
+        n.setUrgency(MessageTray.Urgency.HIGH);
+        n.setTransient(false);
+        n.connect('activated', () => this._o.openMenu());
+        source.showNotification(n);
+    }
+
+    _sound() {
+        try {
+            global.display.get_sound_player().play_from_theme('complete', 'Taskly reminder', null);
+        } catch (e) {
+            logError(e, 'Taskly: could not play the reminder sound');
+        }
+    }
+};

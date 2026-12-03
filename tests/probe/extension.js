@@ -89,6 +89,25 @@ function run() {
         settings.set_string('theme', 'auto');
         check(ind._badge.visible, 'badge shows overdue');
         ind.menu.close();
+
+        // Reminders: the overdue task notifies once, and its Done action checks it off.
+        const ext = Main.extensionManager.lookup('taskly@niravpatel15').stateObj;
+        check(ext._reminders, 'reminders running');
+        const od = tasks.items.find(t => t.title === 'Overdue thing');
+        ext._reminders.check();
+        check(od.lastNotified === od.due, 'overdue notified');
+        const src = Main.messageTray.getSources().find(x => x.title === 'Taskly');
+        check(src, 'Taskly notification source');
+        const n = src.notifications.find(x => x.taskId === od.id);
+        check(n && n.actions.map(a => a.label).join() === 'Done,10 min,1 hour,Tomorrow', 'notification with actions');
+        const shown = src.notifications.length;
+        ext._reminders.check();
+        check(src.notifications.length === shown, 'not notified twice');
+        n.actions.find(a => a.label === '10 min').callback();
+        check(tasks.get(od.id).snoozedUntil > Date.now(), 'snoozed');
+        n.actions.find(a => a.label === 'Done').callback();
+        check(tasks.get(od.id).done, 'Done action');
+
         log(`TASKLY PROBE OK ${tasks.items.length} tasks`);
         if (GLib.getenv('TASKLY_SHOTS'))
             shots(ind, settings);
