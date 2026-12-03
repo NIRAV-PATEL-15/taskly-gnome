@@ -15,6 +15,16 @@ function parseLocal(s) {
     return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null;
 }
 
+/** The largest "every N" a repeat rule may have; bigger ones would push dates past year 9999. */
+var MAX_EVERY = 1000;
+
+/** formatLocal(d) if it can be read back by parseLocal (a valid date in years 1000-9999), else null. */
+function safeFormat(d) {
+    if (!(d instanceof Date) || isNaN(d.getTime()) || d.getFullYear() < 1000 || d.getFullYear() > 9999)
+        return null;
+    return formatLocal(d);
+}
+
 function formatLocal(d) {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

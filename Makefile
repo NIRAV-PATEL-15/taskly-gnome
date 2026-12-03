@@ -1,7 +1,7 @@
 UUID := taskly@niravpatel15
 DEST := $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
 
-.PHONY: test check test-wayland install uninstall zip
+.PHONY: test check test-wayland install uninstall zip guard
 
 test:
 	TZ=Europe/London gjs tests/logic_test.js
@@ -14,21 +14,25 @@ check:
 test-wayland:
 	tests/wayland_smoke.sh
 
-install:
-	mkdir -p $(DEST)
-	rsync -a --delete extension/ $(DEST)/
-	glib-compile-schemas --strict $(DEST)/schemas
+install: guard
+	mkdir -p "$(DEST)"
+	rsync -a --delete extension/ "$(DEST)/"
+	glib-compile-schemas --strict "$(DEST)/schemas"
 	@echo "Installed to $(DEST)."
 	@echo "Load it: on X11 press Alt+F2, type r, Enter; on Wayland log out and back in."
 	@echo "Then (first time only): gnome-extensions enable $(UUID)"
 
-uninstall:
-	rm -rf -- $(DEST)
+uninstall: guard
+	rm -rf -- "$(DEST)"
+
+# Refuse to install or delete anywhere but an extension folder named after Taskly.
+guard:
+	@case "$(DEST)" in */gnome-shell/extensions/$(UUID)) ;; *) echo "unsafe DEST: $(DEST)"; exit 1;; esac
 
 zip:
-	rm -rf -- build && mkdir -p build/pkg
-	rsync -a extension/ build/pkg/
-	glib-compile-schemas --strict build/pkg/schemas
-	chmod -R go-w build/pkg
-	cd build/pkg && zip -qr ../$(UUID).zip .
+	rm -rf -- "$(CURDIR)/build" && mkdir -p "$(CURDIR)/build/pkg"
+	rsync -a "$(CURDIR)/extension/" "$(CURDIR)/build/pkg/"
+	glib-compile-schemas --strict "$(CURDIR)/build/pkg/schemas"
+	chmod -R go-w "$(CURDIR)/build/pkg"
+	cd "$(CURDIR)/build/pkg" && zip -qr "../$(UUID).zip" .
 	@echo build/$(UUID).zip

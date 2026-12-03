@@ -19,7 +19,7 @@ const copy = x => JSON.parse(JSON.stringify(x));
 function cleanRule(r) {
     if (!r || typeof r !== 'object' || !UNITS.includes(r.unit))
         return null;
-    const out = { every: Math.max(1, Math.floor(+r.every) || 1), unit: r.unit };
+    const out = { every: Math.min(R.MAX_EVERY, Math.max(1, Math.floor(+r.every) || 1)), unit: r.unit };
     if (Array.isArray(r.weekdays)) {
         const w = [...new Set(r.weekdays.filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b);
         if (w.length)
@@ -86,7 +86,7 @@ var TaskList = class TaskList {
     add({ title, due = null, repeat = null, list = null, star = false, notes = '' }) {
         const t = cleanTask({
             id: newId(), title: String(title).trim() || 'Untitled', notes, done: false, created: this._now(),
-            due: due ? R.formatLocal(due) : null, repeat, star: !!star, list, subtasks: [],
+            due: due ? R.safeFormat(due) : null, repeat, star: !!star, list, subtasks: [],
         });
         this._pinMonthDay(t);
         this._items.push(t);
@@ -106,8 +106,8 @@ var TaskList = class TaskList {
         if (typeof fields.notes === 'string')
             t.notes = fields.notes;
         if ('due' in fields) {
-            const due = fields.due ? R.formatLocal(fields.due) : null;
-            if (due !== t.due) {
+            const due = fields.due ? R.safeFormat(fields.due) : null;
+            if ((due || !fields.due) && due !== t.due) { // an unusable date (NaN, past year 9999) is ignored
                 moved = true;
                 t.due = due;
                 t.lastNotified = null;
@@ -154,7 +154,14 @@ var TaskList = class TaskList {
                 id: newId(), done: true, doneAt: this._now(), occurrenceOf: t.id, lastNotified: t.due, snoozedUntil: null,
             });
             this._items.push(occ);
-            t.due = R.formatLocal(R.nextAfter(R.parseLocal(t.due), t.repeat, new Date(this._now())));
+            const next = R.safeFormat(R.nextAfter(R.parseLocal(t.due), t.repeat, new Date(this._now())));
+            if (!next) { // the rule runs past year 9999: finish the task instead
+                this._items = this._items.filter(x => x !== occ);
+                t.done = true;
+                t.doneAt = this._now();
+                return `Done “${clip(t.title, 22)}”`;
+            }
+            t.due = next;
             t.lastNotified = null;
             t.snoozedUntil = null;
             t.subtasks.forEach(s => (s.done = false));
@@ -263,7 +270,7 @@ var TaskList = class TaskList {
     /** Open tasks whose reminder is due now and hasn't been shown for this due time. */
     dueReminders(now) {
         const n = now.getTime();
-        return this._items.filter(t => !t.done && !t.occurrenceOf && t.due && R.parseLocal(t.due).getTime() <= n &&
+        return this._items.filter(t => !t.done && !t.occurrenceOf && R.parseLocal(t.due) && R.parseLocal(t.due).getTime() <= n &&
             t.lastNotified !== t.due && (t.snoozedUntil === null || t.snoozedUntil <= n))
             .sort((a, b) => (a.due < b.due ? -1 : 1));
     }
@@ -309,7 +316,7 @@ var TaskList = class TaskList {
     /** Split due reminders into on-time ones and ones missed (due more than `graceMs` ago: PC off, suspended). */
     static splitMissed(due, now, graceMs = 120e3) {
         const limit = now.getTime() - graceMs;
-        const missed = due.filter(t => R.parseLocal(t.due).getTime() < limit);
+        const missed = due.filter(t => { const d = R.parseLocal(t.due); return d && d.getTime() < limit; });
         return { onTime: due.filter(t => !missed.includes(t)), missed };
     }
 

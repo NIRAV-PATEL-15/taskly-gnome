@@ -59,7 +59,7 @@ function parse(text, now, opts = {}) {
         o.repeat = { every: 1, unit: 'week', weekdays: [...new Set(days)].sort((a, b) => a - b) };
     }) ||
     take(w('every\\s+(?:(\\d+)\\s+)?(day|week|month|year)s?(?:\\s+on\\s+(?:the\\s+)?(?:(\\d{1,2})(?:st|nd|rd|th)?|(last\\s+day)))?'), m => {
-        o.repeat = { every: m[1] ? Math.max(1, +m[1]) : 1, unit: m[2].toLowerCase() };
+        o.repeat = { every: m[1] ? Math.min(R.MAX_EVERY, Math.max(1, +m[1])) : 1, unit: m[2].toLowerCase() };
         if (o.repeat.unit === 'month' && m[4])
             o.repeat.monthDay = -1;
         else if (o.repeat.unit === 'month' && m[3] && +m[3] >= 1 && +m[3] <= 31)

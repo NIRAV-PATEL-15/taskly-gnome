@@ -364,3 +364,23 @@ test('review14_uncheck_copy_without_source', () => {
     const back = t.get(copy.id);
     eq(!!back && !back.done && back.occurrenceOf === null, true, 'becomes an open task');
 });
+
+test('sec1_huge_repeat_and_dates_stay_valid', () => {
+    const t = new TaskList({ now: () => NOWMS });
+    const x = t.add({ title: 'Test', due: at('2026-12-03T09:00'), repeat: { every: 999999999, unit: 'day' } });
+    eq(t.get(x.id).repeat.every, 1000, 'every is capped');
+    t.toggle(x.id);
+    assert(R.parseLocal(t.get(x.id).due), `next due readable: ${t.get(x.id).due}`);
+    eq(parse('Test every 999999999 days', NOW).repeat.every, 1000, 'parser caps every');
+    const y = t.add({ title: 'Far', due: at('2026-12-03T09:00') });
+    t.update(y.id, { due: new Date(NOWMS + 3000000 * 864e5) });
+    eq(t.get(y.id).due, '2026-12-03T09:00', 'unreadable due is ignored');
+    t.update(y.id, { due: new Date(NaN) });
+    eq(t.get(y.id).due, '2026-12-03T09:00', 'invalid date ignored');
+    eq(t.add({ title: 'Z', due: new Date(NaN) }).due, null, 'add drops invalid due');
+    const bad = t.add({ title: 'B' });
+    bad.due = 'NaN-NaN-NaNTNaN:NaN';
+    t.dueReminders(NOW); TaskList.splitMissed([bad], NOW); // must not throw
+    const fresh = TaskList.fromJSON({ version: 1, tasks: [{ id: 'a', title: 'A', due: '2026-12-03T09:00', repeat: { every: 1e308, unit: 'year' } }] });
+    eq(fresh.items[0].repeat.every, 1000, 'loaded every is capped');
+});

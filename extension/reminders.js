@@ -24,7 +24,7 @@ var Reminders = class Reminders {
             return;
         this.check();
         this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, TICK_S, () => {
-            this.check();
+            this.check(); // never throws, so the timer keeps running
             return GLib.SOURCE_CONTINUE;
         });
     }
@@ -39,6 +39,14 @@ var Reminders = class Reminders {
     }
 
     check() {
+        try {
+            this._check();
+        } catch (e) {
+            logError(e, 'Taskly: reminder check failed');
+        }
+    }
+
+    _check() {
         const { tasks, settings } = this._o;
         const now = new Date();
         const due = tasks.dueReminders(now);
@@ -97,9 +105,11 @@ var Reminders = class Reminders {
         n.addAction('1 hour', act(() => this._o.tasks.snooze(id, Date.now() + 60 * 60e3)));
         n.addAction('Tomorrow', act(() => {
             const t = this._o.tasks.get(id);
-            const at = R.parseLocal(t.due);
+            const at = R.parseLocal(t.due); // null if the date was removed meanwhile: use the default time
+            const [h, m] = at ? [at.getHours(), at.getMinutes()]
+                : (this._o.settings.get_string('default-time').match(/^(\d{1,2}):(\d{2})$/) || [0, 9, 0]).slice(1).map(Number);
             const tomorrow = R.addDays(new Date(), 1);
-            tomorrow.setHours(at.getHours(), at.getMinutes(), 0, 0);
+            tomorrow.setHours(h, m, 0, 0);
             this._o.tasks.snooze(id, tomorrow.getTime());
         }));
         n.connect('activated', () => this._o.openTask(id));

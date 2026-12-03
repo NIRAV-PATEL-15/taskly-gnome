@@ -128,6 +128,14 @@ than 3 are waiting, you get one "N reminders missed" notification instead. Each 
 `~/.local/share/taskly/tasks.json`, readable only by you. Saving happens in the background. If the file is ever
 damaged, it is kept as `tasks.json.bad`, Taskly starts fresh, and you get a notification.
 
+## Privacy and security
+- Your tasks stay on this computer. Taskly makes no network connections and runs no other programs.
+- The tasks folder is readable only by you (`0700`, file `0600`), and it is saved atomically, so a crash can't leave a
+  half-written file.
+- On the lock screen the ☑ icon and the shortcut are switched off. Reminders still fire, but GNOME shows only
+  "Taskly", never the task's title.
+- Task text is always shown as plain text, never as markup.
+
 ## Troubleshooting
 - **No ☑ icon:** load the new code (log out and in on Wayland, or Alt+F2 → `r` on X11). Then check
   `gnome-extensions info taskly@niravpatel15` and the logs:
