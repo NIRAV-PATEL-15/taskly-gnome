@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.taskly" path="/org/gnome/shell/extensions/taskly/">
+    <key name="toggle-taskly" type="as">
+      <default><![CDATA[['<Control><Shift>3']]]></default>
+      <summary>Open or close the Taskly menu</summary>
+    </key>
+    <key name="theme" type="s">
+      <choices><choice value="auto"/><choice value="dark"/><choice value="light"/></choices>
+      <default>'auto'</default>
+      <summary>Menu theme (auto follows the system dark/light style)</summary>
+    </key>
+    <key name="default-time" type="s">
+      <default>'09:00'</default>
+      <summary>Reminder time for a date given without a time (HH:MM)</summary>
+    </key>
+    <key name="remove-done-after" type="u">
+      <range min="0" max="30"/>
+      <default>7</default>
+      <summary>Remove done tasks after this many days (0 = never)</summary>
+    </key>
+    <key name="notifications" type="b"><default>true</default><summary>Show reminder notifications</summary></key>
+    <key name="sound" type="b"><default>true</default><summary>Play a sound with reminders</summary></key>
+    <key name="badge" type="b"><default>true</default><summary>Show the due-today count on the top-bar icon</summary></key>
+  </schema>
+</schemalist>

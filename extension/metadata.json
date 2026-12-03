@@ -1,0 +1,10 @@
+{
+  "uuid": "taskly@niravpatel15",
+  "name": "Taskly",
+  "description": "To-do list in your top bar with repeating reminders. Type “Pay rent every month on 1st 10am” and the reminder is set. Ctrl+Shift+3 to open.",
+  "shell-version": ["42"],
+  "session-modes": ["user", "unlock-dialog"],
+  "url": "https://github.com/NIRAV-PATEL-15/taskly-gnome",
+  "settings-schema": "org.gnome.shell.extensions.taskly",
+  "version": 1
+}
