@@ -82,3 +82,47 @@ test('labels', () => {
     eq(R.dueLabel(L('2027-01-01T10:00'), NOW), 'Fri 1 Jan 10:00', 'due far');
     eq(R.dayKey(L('2026-12-05T09:00')), '2026-12-05', 'day key');
 });
+
+const { parse } = imports.parse;
+
+test('parse_table', () => {
+    const rows = [
+        ['Pay rent every month on 1st 10am', 'Pay rent', '2027-01-01T10:00', 'monthly on 1st', null, false],
+        ['Gym every mon and thu 7am', 'Gym', '2026-12-07T07:00', 'Mon, Thu', null, false],
+        ['Call mom tomorrow 6pm', 'Call mom', '2026-12-04T18:00', null, null, false],
+        ['Standup every weekday 9:30', 'Standup', '2026-12-04T09:30', 'weekdays', null, false],
+        ['Water plants every 3 days', 'Water plants', '2026-12-04T09:00', 'every 3 days', null, false],
+        ['Pay gas bill every month on 15th 10am #home !', 'Pay gas bill', '2026-12-15T10:00', 'monthly on 15th', 'home', true],
+        ['Review PR #42 today 4pm', 'Review PR #42', '2026-12-03T16:00', null, null, false],
+        ['Ship it tonight', 'Ship it', '2026-12-03T20:00', null, null, false],
+        ['Standup at 10am', 'Standup', '2026-12-04T10:00', null, null, false],
+        ['Dentist on next friday', 'Dentist', '2026-12-11T09:00', null, null, false],
+        ['Party 24 dec 7pm', 'Party', '2026-12-24T19:00', null, null, false],
+        ['Renew 2027-03-02', 'Renew', '2027-03-02T09:00', null, null, false],
+        ['Tea in 30 min', 'Tea', '2026-12-03T14:30', null, null, false],
+        ['Read "every day I\'m hustling"', 'Read every day I\'m hustling', null, null, null, false],
+        ['Call 911 later', 'Call 911 later', null, null, null, false],
+        ['Buy milk', 'Buy milk', null, null, null, false],
+        // extra cases beyond the plan's table
+        ['Daily standup', 'Standup', '2026-12-04T09:00', 'daily', null, false],
+        ['Taxes dec 5', 'Taxes', '2026-12-05T09:00', null, null, false],
+        ['Taxes nov 5', 'Taxes', '2027-11-05T09:00', null, null, false],
+        ['Gym friday', 'Gym', '2026-12-04T09:00', null, null, false],
+        ['Lunch noon tomorrow', 'Lunch', '2026-12-04T12:00', null, null, false],
+        ['Rent every month on last day', 'Rent', '2026-12-31T09:00', 'monthly on last day', null, false],
+        ['Stretch in 2 hours', 'Stretch', '2026-12-03T16:00', null, null, false],
+        ['Bins weekly #home-chores', 'Bins', '2026-12-04T09:00', 'weekly', 'home-chores', false],
+    ];
+    for (const [input, title, due, rep, list, star] of rows) {
+        const p = parse(input, NOW);
+        eq(p.title, title, `${input} title`);
+        eq(F(p.due), due, `${input} due`);
+        eq(p.repeat ? R.repeatLabel(p.repeat) : null, rep, `${input} repeat`);
+        eq(p.list, list, `${input} list`);
+        eq(p.star, star, `${input} star`);
+    }
+});
+
+test('parse_default_time', () => {
+    eq(F(parse('Run tomorrow', NOW, { defaultTime: '07:15' }).due), '2026-12-04T07:15', 'default time');
+});
