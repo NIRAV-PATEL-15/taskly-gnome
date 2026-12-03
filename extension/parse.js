@@ -11,6 +11,10 @@ function _recur() {
 const R = _recur();
 
 const WEEKDAY = '(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues|tue|wed|thurs|thur|thu|fri|sat)';
+// A lone date: full names always; short ones only after a cue, since "sun cream" and "sat nav" are not dates.
+const FULL_DAY = '(sunday|monday|tuesday|wednesday|thursday|friday|saturday)';
+const SHORT_DAY = '(mon|tues|tue|wed|thurs|thur|thu|fri)';
+const WORD_DAY = '(sun|sat)'; // also ordinary words: need "next"/"this", or "on" plus a time
 const MONTH = '(january|february|march|april|may|june|july|august|september|october|november|december|' +
     'jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)';
 const UNITS = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' };
@@ -32,13 +36,18 @@ function parse(text, now, opts = {}) {
         return `\u0001${literals.length - 1}\u0001`;
     });
     const o = { repeat: null, h: null, min: 0, day: null, list: null, star: false };
-    // Replace the first match of `re` (which must start at a word edge) with a space and hand its groups to `fn`.
+    // Cut the first match of `re` out of the text (leaving a \u0002 mark, so a dangling "on/at/by/for" right before a
+    // cut can be dropped later) and hand its groups to `fn`. If `fn` returns false, the text is kept as it was.
     const take = (re, fn) => {
         const m = re.exec(s);
         if (!m)
             return false;
-        s = `${s.slice(0, m.index)} ${s.slice(m.index + m[0].length)}`;
-        fn(m);
+        const before = s;
+        s = `${s.slice(0, m.index)} \u0002 ${s.slice(m.index + m[0].length)}`;
+        if (fn(m) === false) {
+            s = before;
+            return false;
+        }
         return true;
     };
     const w = src => new RegExp(`(?<=\\s)${src}(?=[\\s,.!?]|$)`, 'i');
@@ -99,24 +108,24 @@ function parse(text, now, opts = {}) {
     }) ||
     take(w('(\\d{4})-(\\d{2})-(\\d{2})'), m => {
         const d = new Date(+m[1], +m[2] - 1, +m[3]);
-        if (d.getMonth() === +m[2] - 1)
-            o.day = d;
+        if (d.getMonth() !== +m[2] - 1)
+            return false;
+        o.day = d;
+        return true;
     }) ||
-    take(w(`(?:on\\s+)?(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}`), m => (o.day = dateOf(+m[1], monthIndex(m[2]), today))) ||
-    take(w(`(?:on\\s+)?${MONTH}\\s+(\\d{1,2})(?:st|nd|rd|th)?`), m => (o.day = dateOf(+m[2], monthIndex(m[1]), today))) ||
-    take(w(`(?:on\\s+)?(next\\s+)?${WEEKDAY}`), m => {
-        let d = R.addDays(today, 1);
-        while (d.getDay() !== weekdayIndex(m[2]))
-            d = R.addDays(d, 1);
-        o.day = m[1] ? R.addDays(d, 7) : d;
-    });
+    take(w(`(?:on\\s+)?(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}`), m => !!(o.day = dateOf(+m[1], monthIndex(m[2]), today))) ||
+    take(w(`(?:on\\s+)?${MONTH}\\s+(\\d{1,2})(?:st|nd|rd|th)?`), m => !!(o.day = dateOf(+m[2], monthIndex(m[1]), today))) ||
+    take(w(`(?:on\\s+)?(?:(next|this)\\s+)?${FULL_DAY}`), m => (o.day = weekday(m[2], m[1], today))) ||
+    take(w(`(?:on\\s+(?:(next|this)\\s+)?|(next|this)\\s+)${SHORT_DAY}`), m => (o.day = weekday(m[3], m[1] || m[2], today))) ||
+    take(w(`(?:(next|this)\\s+|${o.h !== null ? 'on\\s+' : '(?!)'})${WORD_DAY}`), m => (o.day = weekday(m[2], m[1], today)));
 
     // List and star
     take(/(?<=\s)#([A-Za-z][\w-]*)(?=\s|$)/, m => (o.list = m[1]));
     take(/(?<=\s)!(?=\s|$)/, () => (o.star = true));
 
-    // Title
-    let title = s.replace(/\s+/g, ' ').trim().replace(/\s+(on|at|by)$/i, '').replace(/^(on|at|by)\s+/i, '');
+    // Title: drop an "on/at/by/for" left right before a cut piece ("Buy gift for wednesday"), then the marks
+    let title = s.replace(/(^|\s)(on|at|by|for)\s+(?=\u0002)/gi, '$1').replace(/\u0002/g, ' ')
+        .replace(/\s+/g, ' ').trim();
     title = title.replace(/\u0001(\d+)\u0001/g, (_m, i) => literals[+i]);
     if (/^[A-Z]/.test(text.trim()) && /^[a-z]/.test(title))
         title = title[0].toUpperCase() + title.slice(1);
@@ -124,14 +133,22 @@ function parse(text, now, opts = {}) {
     return { title, due: resolveDue(o, now, today, opts.defaultTime), repeat: o.repeat, list: o.list, star: o.star };
 }
 
-/** Day `d` of month `m` this year, or next year if it has passed; null if it isn't a real date. */
+/** The next day `d` of month `m` from today (29 Feb: the next leap year); null if it never exists (31 Feb). */
 function dateOf(d, m, today) {
-    let x = new Date(today.getFullYear(), m, d);
-    if (x.getMonth() !== m)
-        return null;
-    if (x < today)
-        x = new Date(today.getFullYear() + 1, m, d);
-    return x;
+    for (let y = today.getFullYear(); y <= today.getFullYear() + 8; y++) {
+        const x = new Date(y, m, d);
+        if (x.getMonth() === m && x >= today)
+            return x;
+    }
+    return null;
+}
+
+/** The next given weekday after today; "next friday" is the one a week later. */
+function weekday(name, cue, today) {
+    let d = R.addDays(today, 1);
+    while (d.getDay() !== weekdayIndex(name))
+        d = R.addDays(d, 1);
+    return cue && cue.toLowerCase() === 'next' ? R.addDays(d, 7) : d;
 }
 
 function resolveDue(o, now, today, defaultTime) {

@@ -68,6 +68,18 @@ function run() {
         check(edited.title === 'Plain edited' && edited.due && edited.due.endsWith('T08:00') && edited.subtasks.length === 1, 'edit saved');
         check(!b._editor, 'editor closed');
 
+        // An open editor survives the menu's own refreshes (adding another task, starring another row).
+        b._edit(tasks.get(plain.id));
+        b._editor._title.text = 'typed but not saved';
+        b._entry.text = 'Another task';
+        b._add();
+        b._star(tasks.items.find(t => t.title === 'Buy milk'));
+        check(b._editor && b._editor._title.text === 'typed but not saved', 'editor kept what was typed');
+        b._editor._h.onCancel();
+        check(!b._editor && tasks.get(plain.id).title === 'Plain edited', 'cancel keeps the saved title');
+        b._star(tasks.items.find(t => t.title === 'Buy milk'));
+        b._delete(tasks.items.find(t => t.title === 'Another task'));
+
         b._entry.text = '/milk';
         check(b._rows.length === 1, `search shows 1 row, got ${b._rows.length}`);
         b._entry.text = '';
@@ -108,9 +120,22 @@ function run() {
         n.actions.find(a => a.label === 'Done').callback();
         check(tasks.get(od.id).done, 'Done action');
 
-        log(`TASKLY PROBE OK ${tasks.items.length} tasks`);
-        if (GLib.getenv('TASKLY_SHOTS'))
-            shots(ind, settings);
+        // Clicking a reminder opens the menu on that task (after the menu's own deferred open work).
+        const target = tasks.items.find(t => t.title === 'Buy milk');
+        ext.openTask(target.id);
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
+            try {
+                const row = b._rows[b._sel];
+                check(ind.menu.isOpen && row && row.task.id === target.id, 'openTask selects the task');
+                ind.menu.close();
+                log(`TASKLY PROBE OK ${tasks.items.length} tasks`);
+                if (GLib.getenv('TASKLY_SHOTS'))
+                    shots(ind, settings);
+            } catch (e) {
+                logError(e, 'TASKLY PROBE FAILED');
+            }
+            return GLib.SOURCE_REMOVE;
+        });
     } catch (e) {
         logError(e, 'TASKLY PROBE FAILED');
     }

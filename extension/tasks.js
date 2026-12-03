@@ -68,10 +68,19 @@ var TaskList = class TaskList {
         return this._items.find(t => t.id === id) || null;
     }
 
-    /** A monthly rule without a day keeps the due's day (so 31st doesn't drift to 28th after February). */
-    _pinMonthDay(t) {
-        if (t.repeat && t.repeat.unit === 'month' && !t.repeat.monthDay && !t.repeat.weekdays && t.due)
-            t.repeat.monthDay = R.parseLocal(t.due).getDate();
+    /** A monthly or yearly rule keeps the due's day (so the 31st doesn't drift to the 28th after February, and
+     *  29 Feb comes back in leap years). `force` re-pins after the task moved to another day; "last day" stays. */
+    _pinMonthDay(t, force = false) {
+        const r = t.repeat;
+        if (!r || !t.due || r.weekdays || (r.unit !== 'month' && r.unit !== 'year'))
+            return;
+        if (!r.monthDay || (force && r.monthDay !== -1))
+            r.monthDay = R.parseLocal(t.due).getDate();
+    }
+
+    /** End the undo window (any other change makes the snapshot stale). */
+    dropUndo() {
+        this._snapshot = null;
     }
 
     add({ title, due = null, repeat = null, list = null, star = false, notes = '' }) {
@@ -81,6 +90,7 @@ var TaskList = class TaskList {
         });
         this._pinMonthDay(t);
         this._items.push(t);
+        this.dropUndo();
         return t;
     }
 
@@ -89,6 +99,8 @@ var TaskList = class TaskList {
         const t = this.get(id);
         if (!t)
             return;
+        this.dropUndo();
+        let moved = false;
         if (typeof fields.title === 'string' && fields.title.trim())
             t.title = fields.title.trim();
         if (typeof fields.notes === 'string')
@@ -96,6 +108,7 @@ var TaskList = class TaskList {
         if ('due' in fields) {
             const due = fields.due ? R.formatLocal(fields.due) : null;
             if (due !== t.due) {
+                moved = true;
                 t.due = due;
                 t.lastNotified = null;
                 t.snoozedUntil = null;
@@ -107,7 +120,7 @@ var TaskList = class TaskList {
             t.list = fields.list || null;
         if ('star' in fields)
             t.star = !!fields.star;
-        this._pinMonthDay(t);
+        this._pinMonthDay(t, moved && !('repeat' in fields));
     }
 
     /** Check or un-check. Returns the undo label. */
@@ -119,8 +132,12 @@ var TaskList = class TaskList {
         if (t.done) {
             if (t.occurrenceOf) { // un-checking a past occurrence moves its task back to that date
                 const src = this.get(t.occurrenceOf);
+                if (!src || src.done) { // its task is gone: it becomes an ordinary open task
+                    Object.assign(t, { done: false, doneAt: null, occurrenceOf: null });
+                    return `Not done “${clip(t.title, 20)}”`;
+                }
                 this._items = this._items.filter(x => x !== t);
-                if (src && !src.done) {
+                {
                     src.due = t.due;
                     src.lastNotified = t.due;
                     src.snoozedUntil = null;
@@ -158,30 +175,35 @@ var TaskList = class TaskList {
     }
 
     toggleStar(id) {
+        this.dropUndo();
         const t = this.get(id);
         if (t)
             t.star = !t.star;
     }
 
     stopRepeating(id) {
+        this.dropUndo();
         const t = this.get(id);
         if (t)
             t.repeat = null;
     }
 
     addSubtask(id, title) {
+        this.dropUndo();
         const t = this.get(id);
         if (t && String(title).trim())
             t.subtasks.push({ id: newId(), title: String(title).trim(), done: false });
     }
 
     toggleSubtask(id, subId) {
+        this.dropUndo();
         const s = this.get(id) && this.get(id).subtasks.find(x => x.id === subId);
         if (s)
             s.done = !s.done;
     }
 
     removeSubtask(id, subId) {
+        this.dropUndo();
         const t = this.get(id);
         if (t)
             t.subtasks = t.subtasks.filter(x => x.id !== subId);
@@ -247,6 +269,7 @@ var TaskList = class TaskList {
     }
 
     markNotified(id) {
+        this.dropUndo();
         const t = this.get(id);
         if (t) {
             t.lastNotified = t.due;
@@ -255,6 +278,7 @@ var TaskList = class TaskList {
     }
 
     snooze(id, untilMs) {
+        this.dropUndo();
         const t = this.get(id);
         if (t) {
             t.snoozedUntil = untilMs;
@@ -269,14 +293,24 @@ var TaskList = class TaskList {
         const limit = now.getTime() - days * 864e5;
         const before = this._items.length;
         this._items = this._items.filter(t => !(t.done && t.doneAt !== null && t.doneAt < limit));
+        if (this._items.length !== before)
+            this.dropUndo();
         return before - this._items.length;
     }
 
     /** Delete every done task now. */
     clearDone() {
+        this.dropUndo();
         const before = this._items.length;
         this._items = this._items.filter(t => !t.done);
         return before - this._items.length;
+    }
+
+    /** Split due reminders into on-time ones and ones missed (due more than `graceMs` ago: PC off, suspended). */
+    static splitMissed(due, now, graceMs = 120e3) {
+        const limit = now.getTime() - graceMs;
+        const missed = due.filter(t => R.parseLocal(t.due).getTime() < limit);
+        return { onTime: due.filter(t => !missed.includes(t)), missed };
     }
 
     toJSON() {

@@ -96,11 +96,14 @@ var Store = class Store {
         this._write();
     }
 
+    /** One write at a time: a save that comes in while a write is running goes right after it, so an older
+     *  write can never finish last and overwrite newer tasks. */
     _write() {
-        if (!this._pending)
+        if (!this._pending || this._writing)
             return;
         const bytes = new GLib.Bytes(ByteArray.fromString(JSON.stringify(this._pending)));
         this._pending = null;
+        this._writing = true;
         this._file.replace_contents_bytes_async(bytes, null, false,
             Gio.FileCreateFlags.REPLACE_DESTINATION | Gio.FileCreateFlags.PRIVATE, null, (f, res) => {
                 try {
@@ -108,6 +111,8 @@ var Store = class Store {
                 } catch (e) {
                     logError(e, 'Taskly: could not save tasks');
                 }
+                this._writing = false;
+                this._write();
             });
     }
 

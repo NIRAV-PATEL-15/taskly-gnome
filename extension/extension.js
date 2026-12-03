@@ -80,7 +80,8 @@ class Extension {
         this._ids = [
             this._settings.connect('changed::theme', () => this._syncTheme()),
             this._settings.connect('changed::badge', () => this._indicator.update()),
-            this._settings.connect('changed::remove-done-after', () => this._purge(true)),
+            // not purged at once: clicking through Never → 1 day → 7 days must not delete 1–7 day old tasks on the way
+            this._settings.connect('changed::remove-done-after', () => this._s && (this._s.purgedDay = null)),
         ];
         this._ifaceId = this._iface ? this._iface.connect('changed::color-scheme', () => this._syncTheme()) : 0;
         this._syncTheme();
@@ -137,6 +138,8 @@ class Extension {
         }
         session.loaded = true;
         session.writable = state !== 'error'; // never overwrite a file we could not read
+        if (state === 'error')
+            Main.notify('Taskly', 'Could not read tasks.json, so changes will not be saved until GNOME restarts. See the README (Troubleshooting).');
         session.loading = null;
         if (this._store)
             this._started();
@@ -159,7 +162,7 @@ class Extension {
         this._reminders.start();
     }
 
-    /** Remove old done tasks, at most once a day unless forced (setting changed). */
+    /** Remove old done tasks, at most once a day (or on the next tick after the setting changed). */
     _purge(force) {
         if (!this._s || !this._s.loaded)
             return;
@@ -188,8 +191,10 @@ class Extension {
     openTask(id) {
         if (!this._indicator || !this._indicator.container.visible)
             return;
+        this._indicator.body.openOn(id);
+        if (this._indicator.menu.isOpen)
+            this._indicator.menu.close();
         this._indicator.menu.open();
-        this._indicator.body.selectTask(id);
     }
 
     disable() {

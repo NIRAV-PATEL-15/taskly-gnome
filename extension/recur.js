@@ -63,11 +63,11 @@ function step(d, rule) {
         x.setMonth(x.getMonth() + n);
         return withMonthDay(x, rule.monthDay || d.getDate());
     }
-    // year: keep the month; 29 Feb becomes 28 Feb in other years
+    // year: keep the month; 29 Feb becomes 28 Feb in other years and 29 Feb again in leap years (monthDay pinned)
     const x = new Date(d);
     x.setDate(1);
     x.setFullYear(x.getFullYear() + n);
-    return withMonthDay(x, d.getDate());
+    return withMonthDay(x, rule.monthDay || d.getDate());
 }
 
 /** At least one step, then the first occurrence after `now`. */

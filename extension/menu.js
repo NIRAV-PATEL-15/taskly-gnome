@@ -71,6 +71,11 @@ var TasklyMenu = class TasklyMenu {
         return this._ctx.settings.get_string('default-time');
     }
 
+    /** Ask the next open() to show this task (a reminder was clicked). */
+    openOn(id) {
+        this._pendingTask = id;
+    }
+
     /** Called when the menu opens. */
     open() {
         this._closeSettings();
@@ -80,7 +85,18 @@ var TasklyMenu = class TasklyMenu {
         this.refresh();
         this._toTop();
         fadeIn(this.actor);
-        this._later(30, () => {
+        if (this._openLater) { // a quick re-open replaces the earlier deferred step
+            GLib.source_remove(this._openLater);
+            this._sources.delete(this._openLater);
+        }
+        this._openLater = this._later(30, () => {
+            this._openLater = 0;
+            const id = this._pendingTask;
+            this._pendingTask = null;
+            if (id && this._rows.some(r => r.task.id === id)) {
+                this.selectTask(id);
+                return;
+            }
             this._focusEntry();
             this._toTop();
         });
@@ -116,14 +132,26 @@ var TasklyMenu = class TasklyMenu {
         const { tasks } = this._ctx;
         const now = new Date();
         const keep = this._rows[this._sel] && this._rows[this._sel].task.id;
+        // An open editor is moved, not rebuilt, so what is typed in it survives refreshes.
+        const oldEditor = this._editing && this._editor && this._editor._task.id === this._editing ? this._editor : null;
+        if (oldEditor)
+            this._list.remove_child(oldEditor.actor);
         this._list.destroy_all_children();
         this._rows = [];
         this._editor = null;
+        let newEditor = false;
         const groups = tasks.groups(now, this._query());
         for (const g of groups) {
             this._list.add_child(this._heading(g));
             for (const task of g.tasks) {
+                if (this._editing === task.id && oldEditor) {
+                    oldEditor._task = task;
+                    this._editor = oldEditor;
+                    this._list.add_child(oldEditor.actor);
+                    continue;
+                }
                 if (this._editing === task.id) {
+                    newEditor = true;
                     this._editor = new TaskEditor(task, { tasks, defaultTime: () => this._defaultTime() }, {
                         onSave: fields => this._saveEdit(task, fields),
                         onCancel: () => this._endEdit(task.id),
@@ -159,7 +187,11 @@ var TasklyMenu = class TasklyMenu {
         const again = keep ? this._rows.findIndex(r => r.task.id === keep) : -1;
         this._select(again >= 0 ? again : Math.min(this._sel, this._rows.length - 1), false);
         this._syncFooter();
-        if (this._editor)
+        if (oldEditor && !this._editor) { // its task was deleted
+            oldEditor.destroy();
+            this._editing = null;
+        }
+        if (newEditor)
             this._later(20, () => this._editor && this._editor.focus());
     }
 
@@ -251,7 +283,7 @@ var TasklyMenu = class TasklyMenu {
             global.stage.set_key_focus(this.actor);
             return Clutter.EVENT_STOP;
         }
-        if (ctrl && (sym === Clutter.KEY_z || sym === Clutter.KEY_Z) && !this._entry.text) {
+        if (ctrl && (sym === Clutter.KEY_z || sym === Clutter.KEY_Z) && !this._entry.text && this._undoBtn.visible) {
             this._undo();
             return Clutter.EVENT_STOP;
         }
@@ -290,7 +322,8 @@ var TasklyMenu = class TasklyMenu {
             return Clutter.EVENT_STOP;
         }
         if (ctrl && (sym === Clutter.KEY_z || sym === Clutter.KEY_Z)) {
-            this._undo();
+            if (this._undoBtn.visible)
+                this._undo();
             return Clutter.EVENT_STOP;
         }
         if (!ctrl && (sym === Clutter.KEY_e || sym === Clutter.KEY_E) && row) {
@@ -352,6 +385,7 @@ var TasklyMenu = class TasklyMenu {
         this._hints.visible = false;
         this._undoTimer = this._later(UNDO_MS, () => {
             this._undoTimer = 0;
+            this._ctx.tasks.dropUndo(); // undo only while the Undo button shows
             this._hideUndo();
         });
     }

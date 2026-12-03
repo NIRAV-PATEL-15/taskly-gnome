@@ -6,6 +6,7 @@ const Main = imports.ui.main;
 const MessageTray = imports.ui.messageTray;
 const Me = imports.misc.extensionUtils.getCurrentExtension();
 const R = Me.imports.recur;
+const { TaskList } = Me.imports.tasks;
 
 const TICK_S = 30;
 const MAX_SINGLE = 3; // more due at once (e.g. after a weekend off) -> one summary notification
@@ -43,10 +44,14 @@ var Reminders = class Reminders {
         const due = tasks.dueReminders(now);
         if (due.length) {
             if (settings.get_boolean('notifications')) {
-                if (due.length > MAX_SINGLE)
-                    this._summary(due.length);
+                // On-time reminders always get their own notification (several can share 09:00); only ones missed
+                // while the PC was off or asleep are summed up when there are many.
+                const { onTime, missed } = TaskList.splitMissed(due, now);
+                onTime.forEach(t => this._notify(t, now));
+                if (missed.length > MAX_SINGLE)
+                    this._summary(missed.length);
                 else
-                    due.forEach(t => this._notify(t, now));
+                    missed.forEach(t => this._notify(t, now));
                 if (settings.get_boolean('sound'))
                     this._sound();
             }

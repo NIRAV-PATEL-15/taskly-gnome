@@ -50,6 +50,13 @@ const mode = p => Gio.File.new_for_path(p).query_info('unix::mode', 0, null).get
         s.save({ version: 1, tasks: [{ id: 'late' }] });
         await sleep(700);
         assert(JSON.parse(ByteArray.toString(GLib.file_get_contents(path)[1])).tasks[0].id === 'flushed', 'no saves after destroy');
+        s = new Store(dir);
+        for (let i = 0; i < 5; i++) { // back-to-back writes: the newest always ends up on disk
+            s.save({ version: 1, tasks: [{ id: `w${i}` }] });
+            s.flush();
+        }
+        await sleep(400);
+        assert(JSON.parse(ByteArray.toString(GLib.file_get_contents(path)[1])).tasks[0].id === 'w4', 'overlapping saves end with the newest');
         print('ALL PASSED');
     } catch (e) {
         printerr(e.message || e);

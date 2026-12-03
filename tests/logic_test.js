@@ -281,3 +281,86 @@ test('json_round_trip_and_invalid', () => {
     eq(t3.items.length, 1, 'bad entries skipped');
     eq(t3.items[0].due, null, 'bad due dropped');
 });
+
+// ---- final review fixes ----
+test('review1_undo_never_loses_later_work', () => {
+    const t = new TaskList({ now: () => NOWMS });
+    const a = t.add({ title: 'A' });
+    t.remove(a.id);
+    const b = t.add({ title: 'B' });
+    eq(t.undo(), false, 'undo is gone after another change');
+    eq(t.items.map(x => x.title).join(), 'B', 'B kept');
+    const c = t.add({ title: 'C', due: at('2026-12-03T13:00') });
+    t.remove(b.id);
+    t.markNotified(c.id);
+    eq(t.undo(), false, 'a reminder firing also ends the undo window');
+    t.toggle(c.id);
+    t.dropUndo();
+    eq(t.undo(), false, 'dropUndo ends it');
+});
+
+test('review3_prepositions_kept_unless_beside_a_cut', () => {
+    for (const s of ['Turn the heating on', 'Leave porch light on', 'Drop by', 'On call rota'])
+        eq(parse(s, NOW).title, s, s);
+    eq(parse('Buy gift for wednesday', NOW).title, 'Buy gift', 'for + date');
+    eq(parse('Plan for 2 dec', NOW).title, 'Plan', 'for + date 2');
+    eq(parse('Meet at 5pm', NOW).title, 'Meet', 'at + time');
+});
+
+test('review4_short_weekdays_need_a_cue', () => {
+    for (const s of ['Buy sun cream', 'Fix the sat nav', 'Ask about Sat exam', 'Put on sun cream']) {
+        const p = parse(s, NOW);
+        eq(p.title, s, `${s} title`);
+        eq(p.due, null, `${s} due`);
+    }
+    eq(F(parse('Gym on fri', NOW).due), '2026-12-04T09:00', 'on fri');
+    eq(F(parse('Gym next sat', NOW).due), '2026-12-12T09:00', 'next sat');
+    eq(F(parse('Gym friday', NOW).due), '2026-12-04T09:00', 'full name');
+    eq(R.repeatLabel(parse('Gym every mon and thu', NOW).repeat), 'Mon, Thu', 'every + short');
+});
+
+test('review5_split_missed', () => {
+    const t = new TaskList({ now: () => NOWMS });
+    for (let i = 0; i < 4; i++)
+        t.add({ title: `on time ${i}`, due: at('2026-12-03T14:00') });
+    t.add({ title: 'missed', due: at('2026-12-01T09:00') });
+    const { onTime, missed } = TaskList.splitMissed(t.dueReminders(new Date(NOWMS + 20e3)), new Date(NOWMS + 20e3));
+    eq(onTime.length, 4, 'on time'); eq(missed.map(x => x.title).join(), 'missed', 'missed');
+});
+
+test('review6_leap_day_yearly', () => {
+    const t = new TaskList({ now: () => NOWMS });
+    const x = t.add({ title: 'Birthday', due: at('2028-02-29T09:00'), repeat: { every: 1, unit: 'year' } });
+    let d = R.parseLocal(t.get(x.id).due);
+    const seen = [];
+    for (let i = 0; i < 4; i++) {
+        d = R.step(d, t.get(x.id).repeat);
+        seen.push(F(d).slice(0, 10));
+    }
+    eq(seen.join(), '2029-02-28,2030-02-28,2031-02-28,2032-02-29', 'back to the 29th');
+    const p = parse('Birthday 29 feb every year', NOW);
+    eq(p.title, 'Birthday', 'title'); eq(F(p.due), '2028-02-29T09:00', 'next leap year');
+    eq(parse('Party 31 feb', NOW).title, 'Party 31 feb', 'impossible date kept as text');
+});
+
+test('review7_moving_monthly_task_moves_its_day', () => {
+    const t = new TaskList({ now: () => NOWMS });
+    const x = t.add({ title: 'Rent', due: at('2026-12-03T09:00'), repeat: { every: 1, unit: 'month' } });
+    t.update(x.id, { due: at('2026-12-15T09:00') });
+    t.toggle(x.id);
+    eq(t.get(x.id).due, '2027-01-15T09:00', 'follows the new day');
+    const y = t.add({ title: 'Last', due: at('2026-12-31T09:00'), repeat: { every: 1, unit: 'month', monthDay: -1 } });
+    t.update(y.id, { due: at('2026-12-30T09:00') });
+    eq(t.get(y.id).repeat.monthDay, -1, 'explicit last day kept');
+});
+
+test('review14_uncheck_copy_without_source', () => {
+    const t = new TaskList({ now: () => NOWMS });
+    const x = t.add({ title: 'Plants', due: at('2026-12-03T09:00'), repeat: { every: 3, unit: 'day' } });
+    t.toggle(x.id);
+    const copy = t.items.find(i => i.occurrenceOf === x.id);
+    t.remove(x.id);
+    t.toggle(copy.id);
+    const back = t.get(copy.id);
+    eq(!!back && !back.done && back.occurrenceOf === null, true, 'becomes an open task');
+});
