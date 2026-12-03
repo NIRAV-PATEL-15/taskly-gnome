@@ -115,8 +115,17 @@ remove the date.
 - theme (Auto / Dark / Light);
 - default reminder time;
 - when done tasks are removed (never, 1, 7 or 30 days);
-- reminder notifications, sound, badge;
+- reminder notifications and badge;
+- **sound**: click to go through Complete, Bell, Message, Chime, Alarm, Ring and Off. Each one plays as you pick it;
 - clear done tasks now.
+
+**Use your own reminder sound** (an `.oga`, `.ogg` or `.wav` file):
+```bash
+gsettings --schemadir ~/.local/share/gnome-shell/extensions/taskly@niravpatel15/schemas \
+  set org.gnome.shell.extensions.taskly sound-file "$HOME/Music/ding.oga"
+# back to the built-in sounds: ... reset org.gnome.shell.extensions.taskly sound-file
+```
+Settings then shows **Own file**. If the file is missing, Taskly plays the sound picked in settings instead.
 
 **Change the shortcut** (it takes effect immediately):
 ```bash

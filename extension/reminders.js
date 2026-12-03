@@ -1,7 +1,7 @@
 'use strict';
 // Reminder scheduler: every 30 s, notify for tasks whose due time has come. Notifications have Done and Snooze
 // actions and also show on the lock screen. A reminder fires once per due time (TaskList keeps lastNotified).
-const { GLib } = imports.gi;
+const { GLib, Gio } = imports.gi;
 const Main = imports.ui.main;
 const MessageTray = imports.ui.messageTray;
 const Me = imports.misc.extensionUtils.getCurrentExtension();
@@ -10,6 +10,38 @@ const { TaskList } = Me.imports.tasks;
 
 const TICK_S = 30;
 const MAX_SINGLE = 3; // more due at once (e.g. after a weekend off) -> one summary notification
+
+/** Sounds offered by the Sound button in settings, in order (names from the system sound theme). */
+var SOUNDS = [
+    ['complete', 'Complete'], ['bell', 'Bell'], ['message', 'Message'], ['message-new-instant', 'Chime'],
+    ['alarm-clock-elapsed', 'Alarm'], ['phone-incoming-call', 'Ring'],
+];
+
+/** What to play: { file } for an existing sound-file, else { name } from the theme; null when sound is off. */
+function soundChoice(settings) {
+    if (!settings.get_boolean('sound'))
+        return null;
+    const file = settings.get_string('sound-file').trim();
+    if (file && GLib.path_is_absolute(file) && GLib.file_test(file, GLib.FileTest.IS_REGULAR))
+        return { file };
+    return { name: settings.get_string('sound-name') || 'complete' };
+}
+
+/** Play the reminder sound now (also used by settings to preview a choice). */
+function playSound(settings) {
+    const c = soundChoice(settings);
+    if (!c)
+        return;
+    try {
+        const player = global.display.get_sound_player();
+        if (c.file)
+            player.play_from_file(Gio.File.new_for_path(c.file), 'Taskly reminder', null);
+        else
+            player.play_from_theme(c.name, 'Taskly reminder', null);
+    } catch (e) {
+        logError(e, 'Taskly: could not play the reminder sound');
+    }
+}
 
 var Reminders = class Reminders {
     /** opts: { tasks: TaskList, settings, changed(), openTask(id), openMenu(), onTick() } */
@@ -60,8 +92,7 @@ var Reminders = class Reminders {
                     this._summary(missed.length);
                 else
                     missed.forEach(t => this._notify(t, now));
-                if (settings.get_boolean('sound'))
-                    this._sound();
+                playSound(settings);
             }
             due.forEach(t => tasks.markNotified(t.id));
             this._o.changed();
@@ -125,11 +156,4 @@ var Reminders = class Reminders {
         source.showNotification(n);
     }
 
-    _sound() {
-        try {
-            global.display.get_sound_player().play_from_theme('complete', 'Taskly reminder', null);
-        } catch (e) {
-            logError(e, 'Taskly: could not play the reminder sound');
-        }
-    }
 };

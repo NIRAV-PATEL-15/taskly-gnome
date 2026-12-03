@@ -93,6 +93,28 @@ function run() {
 
         b._select(0);
         b._showSettings();
+        // Sound: the button cycles Off -> Complete -> Bell -> ...; a custom file is used when it exists
+        const RM = Main.extensionManager.lookup('taskly@niravpatel15').imports.reminders;
+        const allButtons = a => [a, ...a.get_children().flatMap(allButtons)];
+        const soundBtn = () => allButtons(b._settingsView.actor).find(x => x instanceof imports.gi.St.Button &&
+            x.accessible_name === 'Reminder sound');
+        settings.set_boolean('sound', true);
+        settings.set_string('sound-name', 'complete');
+        check(RM.soundChoice(settings).name === 'complete', 'default sound');
+        soundBtn().emit('clicked', 1);
+        check(settings.get_string('sound-name') === 'bell' && soundBtn().label === 'Bell', `next sound: ${soundBtn().label}`);
+        settings.set_string('sound-file', '/nonexistent/x.oga');
+        check(RM.soundChoice(settings).name === 'bell', 'missing custom file falls back');
+        settings.set_string('sound-file', '/usr/share/sounds/freedesktop/stereo/bell.oga');
+        check(RM.soundChoice(settings).file === '/usr/share/sounds/freedesktop/stereo/bell.oga', 'custom file');
+        settings.reset('sound-file');
+        settings.set_string('sound-name', 'phone-incoming-call');
+        soundBtn().emit('clicked', 1);
+        check(!settings.get_boolean('sound') && soundBtn().label === 'Off', 'last one -> Off');
+        check(RM.soundChoice(settings) === null, 'off plays nothing');
+        soundBtn().emit('clicked', 1);
+        check(settings.get_boolean('sound') && settings.get_string('sound-name') === 'complete', 'Off -> first');
+        settings.reset('sound-name');
         b._closeSettings();
         settings.set_string('theme', 'light');
         check(ind.menu.actor.has_style_class_name('taskly-light'), 'light theme');

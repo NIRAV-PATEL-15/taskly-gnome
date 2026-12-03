@@ -2,6 +2,8 @@
 // Settings inside the drop-down: theme, default reminder time, auto-remove done, notifications, sound, badge,
 // clear done, shortcut.
 const { St, Clutter } = imports.gi;
+const Me = imports.misc.extensionUtils.getCurrentExtension();
+const { SOUNDS, playSound } = Me.imports.reminders;
 
 const THEMES = ['auto', 'dark', 'light'];
 const THEME_LABEL = { auto: 'Auto', dark: 'Dark', light: 'Light' };
@@ -79,7 +81,31 @@ var SettingsView = class SettingsView {
             s.set_uint('remove-done-after', REMOVE_AFTER[(i + 1) % REMOVE_AFTER.length]);
         }));
         row('Reminders', 'Notifications at the due time', toggle('notifications'));
-        row('Sound', 'Play a sound with reminders', toggle('sound'));
+        // Sound: Off -> Complete -> Bell -> … -> Off, playing each one as you pick it
+        const soundLabel = () => {
+            if (!s.get_boolean('sound'))
+                return 'Off';
+            if (s.get_string('sound-file').trim())
+                return 'Own file';
+            const found = SOUNDS.find(([n]) => n === s.get_string('sound-name'));
+            return found ? found[1] : s.get_string('sound-name');
+        };
+        const sound = chip(soundLabel, () => {
+            if (!s.get_boolean('sound')) {
+                s.set_boolean('sound', true);
+                s.set_string('sound-name', SOUNDS[0][0]);
+            } else {
+                s.reset('sound-file');
+                const i = SOUNDS.findIndex(([n]) => n === s.get_string('sound-name'));
+                if (i === SOUNDS.length - 1)
+                    s.set_boolean('sound', false);
+                else
+                    s.set_string('sound-name', SOUNDS[i + 1][0]);
+            }
+            playSound(s);
+        });
+        sound.accessible_name = 'Reminder sound';
+        row('Sound', 'Click to hear the next one', sound);
         row('Badge', 'Due-today count on the top-bar icon', toggle('badge'));
         row('Shortcut', 'Change with gsettings (see README)',
             new St.Label({ text: shortcutText(s), style_class: 'taskly-kbd', y_align: Clutter.ActorAlign.CENTER }));
