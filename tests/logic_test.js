@@ -126,3 +126,158 @@ test('parse_table', () => {
 test('parse_default_time', () => {
     eq(F(parse('Run tomorrow', NOW, { defaultTime: '07:15' }).due), '2026-12-04T07:15', 'default time');
 });
+
+const { TaskList } = imports.tasks;
+const at = s => L(s);
+const NOWMS = NOW.getTime();
+function seed() {
+    const t = new TaskList({ now: () => NOWMS });
+    const ids = {};
+    ids.bank = t.add({ title: 'Call bank about card', due: at('2026-12-02T17:00'), star: true }).id;
+    ids.pr = t.add({ title: 'Review PR #42', due: at('2026-12-03T16:00'), list: 'work' }).id;
+    ids.groc = t.add({ title: 'Buy groceries', due: at('2026-12-03T18:30'), list: 'home' }).id;
+    ids.standup = t.add({ title: 'Standup notes', due: at('2026-12-04T09:30'), repeat: { every: 1, unit: 'week', weekdays: [1, 2, 3, 4, 5] }, list: 'work' }).id;
+    ids.water = t.add({ title: 'Water plants', due: at('2026-12-05T09:00'), repeat: { every: 3, unit: 'day' }, list: 'home' }).id;
+    ids.rent = t.add({ title: 'Pay rent', due: at('2027-01-01T10:00'), repeat: { every: 1, unit: 'month', monthDay: 1 }, star: true }).id;
+    ids.read = t.add({ title: 'Read "Atomic Habits"' }).id;
+    ids.pass = t.add({ title: 'Renew passport', list: 'home' }).id;
+    return [t, ids];
+}
+const labels = gs => gs.map(g => g.label).join(' | ');
+
+test('add_and_group', () => {
+    const [t] = seed();
+    const gs = t.groups(NOW);
+    eq(labels(gs), 'Overdue | Today · Thu 3 Dec | Tomorrow · Fri 4 Dec | Sat 5 Dec | Fri 1 Jan 2027 | No date', 'groups');
+    eq(gs.map(g => g.kind).join(), 'overdue,day,day,day,day,nodate', 'kinds');
+    eq(gs[1].tasks.map(x => x.title).join(), 'Review PR #42,Buy groceries', 'today order');
+    eq(gs[5].tasks.map(x => x.title).join(), 'Read "Atomic Habits",Renew passport', 'no date by created');
+    eq(gs[1].total, 2, 'total'); eq(gs[1].done, 0, 'done');
+});
+
+test('done_stays_in_place', () => {
+    const [t, ids] = seed();
+    const label = t.toggle(ids.pr);
+    eq(label, 'Done “Review PR #42”', 'label');
+    const today = t.groups(NOW)[1];
+    eq(today.tasks.map(x => `${x.title}:${x.done}`).join(), 'Review PR #42:true,Buy groceries:false', 'still there');
+    eq(today.done, 1, 'done count');
+    t.toggle(ids.pr);
+    eq(t.groups(NOW)[1].done, 0, 'unchecked');
+});
+
+test('done_overdue_goes_to_its_day', () => {
+    const [t, ids] = seed();
+    t.toggle(ids.bank);
+    eq(labels(t.groups(NOW)).split(' | ')[0], 'Yesterday · Wed 2 Dec', 'done overdue sits under its own day');
+});
+
+test('repeat_leaves_done_copy', () => {
+    const [t, ids] = seed();
+    t.update(ids.water, {});
+    t.addSubtask(ids.water, 'Balcony');
+    const sub = t.get(ids.water).subtasks[0];
+    t.toggleSubtask(ids.water, sub.id);
+    const label = t.toggle(ids.water);
+    eq(label, '↻ Next: Tue 9:00', 'label');
+    const water = t.get(ids.water);
+    eq(water.due, '2026-12-08T09:00', 'rolled');
+    eq(water.done, false, 'open');
+    eq(water.subtasks[0].done, false, 'subtasks reset');
+    const sat = t.groups(NOW).find(g => g.label === 'Sat 5 Dec');
+    eq(sat.tasks.length, 1, 'copy on sat');
+    const copy = sat.tasks[0];
+    eq(copy.done && copy.occurrenceOf === ids.water && copy.title === 'Water plants', true, 'done copy');
+    t.toggle(copy.id);
+    eq(t.get(copy.id), null, 'copy removed');
+    eq(t.get(ids.water).due, '2026-12-05T09:00', 'moved back');
+});
+
+test('repeat_far_overdue_rolls_to_future', () => {
+    const t = new TaskList({ now: () => NOWMS });
+    const x = t.add({ title: 'Plants', due: at('2026-11-01T09:00'), repeat: { every: 3, unit: 'day' } });
+    t.toggle(x.id);
+    eq(t.get(x.id).due, '2026-12-04T09:00', 'first future date');
+});
+
+test('monthly_keeps_day', () => {
+    const t = new TaskList({ now: () => NOWMS });
+    const x = t.add({ title: 'Bill', due: at('2027-01-31T09:00'), repeat: { every: 1, unit: 'month' } });
+    eq(t.get(x.id).repeat.monthDay, 31, 'month day pinned from the due date');
+});
+
+test('undo_remove_and_toggle', () => {
+    const [t, ids] = seed();
+    eq(t.remove(ids.groc), 'Deleted “Buy groceries”', 'label');
+    eq(t.get(ids.groc), null, 'gone');
+    eq(t.undo(), true, 'undo'); eq(!!t.get(ids.groc), true, 'back');
+    t.toggle(ids.water);
+    t.undo();
+    eq(t.get(ids.water).due, '2026-12-05T09:00', 'toggle undone');
+    eq(t.items.length, 8, 'no copy left');
+    eq(t.undo(), false, 'one level only');
+});
+
+test('star_first_in_group', () => {
+    const [t, ids] = seed();
+    t.toggleStar(ids.groc);
+    eq(t.groups(NOW)[1].tasks[0].title, 'Buy groceries', 'star first');
+});
+
+test('query_filters', () => {
+    const [t] = seed();
+    const titles = q => t.groups(NOW, q).flatMap(g => g.tasks.map(x => x.title)).join();
+    eq(titles('#work'), 'Review PR #42,Standup notes', 'list');
+    eq(titles('pr'), 'Review PR #42', 'text');
+});
+
+test('badge_count', () => {
+    const [t, ids] = seed();
+    eq(t.badgeCount(NOW), 3, 'overdue + today');
+    t.toggle(ids.pr);
+    eq(t.badgeCount(NOW), 2, 'done not counted');
+});
+
+test('reminders_once', () => {
+    const [t, ids] = seed();
+    eq(t.dueReminders(NOW).map(x => x.title).join(), 'Call bank about card', 'only past due');
+    t.markNotified(ids.bank);
+    eq(t.dueReminders(NOW).length, 0, 'once');
+    const t2 = TaskList.fromJSON(JSON.parse(JSON.stringify(t.toJSON())), { now: () => NOWMS });
+    eq(t2.dueReminders(NOW).length, 0, 'still once after reload');
+    t.update(ids.bank, { due: at('2026-12-03T13:00') });
+    eq(t.dueReminders(NOW).length, 1, 'new due reminds again');
+    t.toggle(ids.pr);
+    eq(t.dueReminders(new Date(2026, 11, 3, 17)).map(x => x.title).join(), 'Call bank about card', 'done not reminded');
+});
+
+test('snooze', () => {
+    const [t, ids] = seed();
+    t.markNotified(ids.bank);
+    t.snooze(ids.bank, NOWMS + 600e3);
+    eq(t.dueReminders(NOW).length, 0, 'not before');
+    eq(t.dueReminders(new Date(NOWMS + 601e3)).length, 1, 'after');
+});
+
+test('purge_done', () => {
+    const t = new TaskList({ now: () => NOWMS });
+    const a = t.add({ title: 'old' }), b = t.add({ title: 'new' });
+    t.toggle(a.id); t.toggle(b.id);
+    t.get(a.id).doneAt = NOWMS - 8 * 864e5;
+    t.get(b.id).doneAt = NOWMS - 6 * 864e5;
+    eq(t.purgeDone(0, NOW), 0, 'never');
+    eq(t.purgeDone(7, NOW), 1, 'one removed');
+    eq(t.items.map(x => x.title).join(), 'new', 'kept');
+});
+
+test('json_round_trip_and_invalid', () => {
+    const [t] = seed();
+    const t2 = TaskList.fromJSON(JSON.parse(JSON.stringify(t.toJSON())));
+    eq(labels(t2.groups(NOW)), labels(t.groups(NOW)), 'round trip');
+    eq(TaskList.check({}), 'invalid', 'empty object');
+    eq(TaskList.check({ tasks: 3 }), 'invalid', 'bad tasks');
+    eq(TaskList.check({ version: 1, tasks: [] }), 'ok', 'ok');
+    const t3 = TaskList.fromJSON({ version: 1, tasks: [{ id: 'a' }, { id: 'b', title: 'B', due: 'junk' }, 5] });
+    eq(t3.items.length, 1, 'bad entries skipped');
+    eq(t3.items[0].due, null, 'bad due dropped');
+});
