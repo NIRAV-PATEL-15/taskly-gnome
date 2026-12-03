@@ -118,6 +118,8 @@ function run() {
 
 /** Open the menu in each theme and save a screenshot of it to $TASKLY_SHOTS/menu-<theme>.png. */
 function shots(ind, settings) {
+    demo(ind.body._ctx.tasks);
+    ind.update();
     const themes = ['dark', 'light'];
     const next = () => {
         const theme = themes.shift();
@@ -151,4 +153,28 @@ function shots(ind, settings) {
         });
     };
     next();
+}
+
+/** Replace the probe's tasks with a realistic set for the README screenshots (sandbox only). */
+function demo(tasks) {
+    tasks._items = [];
+    const day = (off, h, m) => {
+        const d = new Date();
+        d.setDate(d.getDate() + off);
+        d.setHours(h, m, 0, 0);
+        return d;
+    };
+    const now = new Date();
+    const later = h => new Date(Math.min(day(0, 23, 0).getTime(), now.getTime() + h * 3600e3));
+    tasks.add({ title: 'Call bank about card', due: day(-1, 17, 0), star: true });
+    const inv = tasks.add({ title: 'Send invoice to client', due: day(0, 0, 30), list: 'work' });
+    tasks.toggle(inv.id);
+    tasks.add({ title: 'Review PR #42', due: later(1), list: 'work' });
+    const g = tasks.add({ title: 'Buy groceries', due: later(3), list: 'home' });
+    ['Milk', 'Eggs', 'Bread'].forEach(x => tasks.addSubtask(g.id, x));
+    tasks.toggleSubtask(g.id, g.subtasks[0].id);
+    tasks.toggleSubtask(g.id, g.subtasks[2].id);
+    tasks.add({ title: 'Standup notes', due: day(1, 9, 30), repeat: { every: 1, unit: 'week', weekdays: [1, 2, 3, 4, 5] }, list: 'work' });
+    tasks.add({ title: 'Water plants', due: day(2, 9, 0), repeat: { every: 3, unit: 'day' }, list: 'home' });
+    tasks.add({ title: 'Renew passport', list: 'home' });
 }

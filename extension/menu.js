@@ -78,8 +78,19 @@ var TasklyMenu = class TasklyMenu {
         this._entry.text = '';
         this._sel = -1;
         this.refresh();
+        this._toTop();
         fadeIn(this.actor);
-        this._later(30, () => this._focusEntry());
+        this._later(30, () => {
+            this._focusEntry();
+            this._toTop();
+        });
+    }
+
+    /** Always open at the top (Overdue, then Today); stop any scroll animation still running from last time. */
+    _toTop() {
+        const adj = this._scroll.vscroll.adjustment;
+        adj.remove_transition('value');
+        adj.value = 0;
     }
 
     _focusEntry() {

@@ -40,7 +40,7 @@
 .taskly-scroll StScrollBar { width: 6px; padding: 2px; background-color: transparent; }
 .taskly-scroll StScrollBar StButton#vhandle { background-color: rgba(255, 255, 255, 0.18); border-radius: 99px; border: none; }
 .taskly-scroll StScrollBar StButton#vhandle:hover { background-color: rgba(255, 255, 255, 0.32); }
-.taskly-list { spacing: 6px; padding-right: 4px; }
+.taskly-list { spacing: 6px; padding-right: 10px; } /* room for the overlay scrollbar */
 
 .taskly-heading { spacing: 10px; padding: 10px 6px 0 6px; color: #8f8f98; }
 .taskly-heading-text { font-size: 10.5px; font-weight: bold; letter-spacing: 0.6px; }
