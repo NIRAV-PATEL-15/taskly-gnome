@@ -45,8 +45,8 @@ It's the sibling of [Authora](https://github.com/NIRAV-PATEL-15/authora-gnome) (
 | `Read "every day I'm hustling"` | text in quotes is kept as it is; no repeat |
 
 What it understands:
-- **Dates:** `today`, `tomorrow`, `tonight`, a weekday (`friday`, `next friday`), `5 dec` or `dec 5`, `2026-12-24`,
-  `in N days|hours|min`.
+- **Dates:** `today`, `tomorrow`, `tonight`, a weekday (`friday`, `next friday`; short names need a cue: `on fri`,
+  `next sat`), `5 dec` or `dec 5`, `29 feb` (the next leap year), `2026-12-24`, `in N days|hours|min`.
 - **Times:** `10am`, `6:30pm`, `18:00`, `at 7pm`, `noon`, `midnight`.
 - **Repeats:** `daily`, `weekly`, `monthly`, `yearly`, `every N days|weeks|months|years`, `every weekday`,
   `every mon and thu`, `every month on 15th` / `on last day`.
