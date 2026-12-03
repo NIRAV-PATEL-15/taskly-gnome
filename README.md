@@ -116,7 +116,8 @@ remove the date.
 - default reminder time;
 - when done tasks are removed (never, 1, 7 or 30 days);
 - reminder notifications and badge;
-- **sound**: click to go through Complete, Bell, Message, Chime, Alarm, Ring and Off. Each one plays as you pick it;
+- **sound** (your PC's notification sound by default): click to go through Notification, Complete, Bell, Message,
+  Alarm, Ring and Off. Each one plays as you pick it;
 - clear done tasks now.
 
 **Use your own reminder sound** (an `.oga`, `.ogg` or `.wav` file):

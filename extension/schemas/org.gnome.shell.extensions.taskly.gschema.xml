@@ -22,7 +22,7 @@
     <key name="notifications" type="b"><default>true</default><summary>Show reminder notifications</summary></key>
     <key name="sound" type="b"><default>true</default><summary>Play a sound with reminders</summary></key>
     <key name="sound-name" type="s">
-      <default>'complete'</default>
+      <default>'message-new-instant'</default>
       <summary>Sound theme name for reminders (complete, bell, message, alarm-clock-elapsed, …)</summary>
     </key>
     <key name="sound-file" type="s">

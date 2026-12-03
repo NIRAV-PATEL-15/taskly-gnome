@@ -99,6 +99,8 @@ function run() {
         const soundBtn = () => allButtons(b._settingsView.actor).find(x => x instanceof imports.gi.St.Button &&
             x.accessible_name === 'Reminder sound');
         settings.set_boolean('sound', true);
+        settings.reset('sound-name');
+        check(RM.soundChoice(settings).name === 'message-new-instant', 'the PC notification sound is the default');
         settings.set_string('sound-name', 'complete');
         check(RM.soundChoice(settings).name === 'complete', 'default sound');
         soundBtn().emit('clicked', 1);
@@ -113,7 +115,7 @@ function run() {
         check(!settings.get_boolean('sound') && soundBtn().label === 'Off', 'last one -> Off');
         check(RM.soundChoice(settings) === null, 'off plays nothing');
         soundBtn().emit('clicked', 1);
-        check(settings.get_boolean('sound') && settings.get_string('sound-name') === 'complete', 'Off -> first');
+        check(settings.get_boolean('sound') && settings.get_string('sound-name') === 'message-new-instant', 'Off -> first');
         settings.reset('sound-name');
         b._closeSettings();
         settings.set_string('theme', 'light');

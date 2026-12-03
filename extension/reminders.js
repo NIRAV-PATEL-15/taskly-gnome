@@ -13,7 +13,7 @@ const MAX_SINGLE = 3; // more due at once (e.g. after a weekend off) -> one summ
 
 /** Sounds offered by the Sound button in settings, in order (names from the system sound theme). */
 var SOUNDS = [
-    ['complete', 'Complete'], ['bell', 'Bell'], ['message', 'Message'], ['message-new-instant', 'Chime'],
+    ['message-new-instant', 'Notification'], ['complete', 'Complete'], ['bell', 'Bell'], ['message', 'Message'],
     ['alarm-clock-elapsed', 'Alarm'], ['phone-incoming-call', 'Ring'],
 ];
 
@@ -24,7 +24,7 @@ function soundChoice(settings) {
     const file = settings.get_string('sound-file').trim();
     if (file && GLib.path_is_absolute(file) && GLib.file_test(file, GLib.FileTest.IS_REGULAR))
         return { file };
-    return { name: settings.get_string('sound-name') || 'complete' };
+    return { name: settings.get_string('sound-name') || 'message-new-instant' };
 }
 
 /** Play the reminder sound now (also used by settings to preview a choice). */
