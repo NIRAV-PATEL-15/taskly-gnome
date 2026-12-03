@@ -1,0 +1,177 @@
+/* Taskly: approved mockup looks A (frosted dark) and B (frosted light). Monochrome; the only accent is the
+   muted red for Overdue. Dark rules are the base (.taskly-popup ...); .taskly-light overrides come after them. */
+
+/* ---------- top bar ---------- */
+.taskly-indicator { spacing: 0; }
+.taskly-badge {
+  font-size: 9px; font-weight: bold; color: #111111; background-color: #e6e6ea; border-radius: 99px;
+  padding: 0 4px; min-width: 9px; margin-left: -6px; margin-top: 2px; text-align: center;
+}
+
+/* ---------- frame ---------- */
+.taskly-popup .popup-menu-content {
+  background-color: rgba(28, 28, 32, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+.taskly-item, .taskly-item:hover, .taskly-item:focus, .taskly-item:active, .taskly-item:insensitive {
+  padding: 0; background-color: transparent; color: #ececf0;
+}
+.taskly-panel { width: 380px; color: #ececf0; }
+
+/* ---------- quick-add ---------- */
+.taskly-add {
+  background-color: rgba(255, 255, 255, 0.07); border: 1px solid transparent; border-radius: 11px;
+  padding: 8px 12px; color: #ffffff; caret-color: #ffffff; selection-background-color: rgba(255, 255, 255, 0.25);
+}
+.taskly-add:focus { background-color: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.18); }
+.taskly-add-icon { color: #8f8f98; padding-right: 8px; }
+.taskly-add StLabel.hint-text, .taskly-field StLabel.hint-text { color: rgba(236, 236, 240, 0.45); }
+.taskly-chips { spacing: 5px; padding: 6px 2px 0 2px; }
+.taskly-chip {
+  font-size: 11px; color: #e6e6ea; background-color: rgba(255, 255, 255, 0.12); border-radius: 6px; padding: 1px 7px;
+}
+.taskly-chip.title { background-color: transparent; color: #8f8f98; padding-left: 2px; }
+
+/* ---------- list ---------- */
+.taskly-scroll { max-height: 460px; margin-top: 6px; }
+.taskly-scroll StScrollBar { width: 6px; padding: 2px; background-color: transparent; }
+.taskly-scroll StScrollBar StButton#vhandle { background-color: rgba(255, 255, 255, 0.18); border-radius: 99px; border: none; }
+.taskly-scroll StScrollBar StButton#vhandle:hover { background-color: rgba(255, 255, 255, 0.32); }
+.taskly-list { spacing: 6px; padding-right: 4px; }
+
+.taskly-heading { spacing: 10px; padding: 10px 6px 0 6px; color: #8f8f98; }
+.taskly-heading-text { font-size: 10.5px; font-weight: bold; letter-spacing: 0.6px; }
+.taskly-heading-line { height: 1px; min-width: 12px; background-color: rgba(255, 255, 255, 0.14); }
+.taskly-heading-count { font-size: 10.5px; }
+.taskly-heading.today { color: #ececf0; }
+.taskly-heading.overdue { color: #ff8a7a; }
+.taskly-heading.overdue .taskly-heading-line { background-color: rgba(255, 138, 122, 0.35); }
+
+.taskly-row {
+  border-radius: 11px; padding: 9px 12px 9px 10px; background-color: rgba(255, 255, 255, 0.05);
+  transition-duration: 120ms;
+}
+.taskly-row:hover { background-color: rgba(255, 255, 255, 0.09); }
+.taskly-row:selected { background-color: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.5); padding: 8px 11px 8px 9px; }
+.taskly-row:active { background-color: rgba(255, 255, 255, 0.16); }
+.taskly-line { spacing: 10px; }
+.taskly-ck {
+  width: 16px; height: 16px; border-radius: 99px; border: 1.5px solid rgba(255, 255, 255, 0.45); margin-top: 1px;
+}
+.taskly-row.done .taskly-ck, .taskly-ck.on { background-color: #ececf0; border-color: #ececf0; }
+.taskly-ck-icon { color: #111111; }
+.taskly-ck.small { width: 13px; height: 13px; margin-top: 0; }
+.taskly-text { spacing: 3px; }
+.taskly-title { font-size: 13.5px; color: #ececf0; }
+.taskly-row.done .taskly-title { color: rgba(236, 236, 240, 0.5) }
+.taskly-meta { font-size: 11px; color: #8f8f98; }
+.taskly-meta.overdue { color: #ff8a7a; }
+.taskly-row.done .taskly-meta { color: rgba(143, 143, 152, 0.7); }
+.taskly-star { color: #ececf0; }
+.taskly-strike { height: 1.5px; background-color: rgba(236, 236, 240, 0.55); margin-top: 1px; }
+.taskly-acts { spacing: 2px; }
+.taskly-ib { width: 24px; height: 24px; border-radius: 7px; color: #b5b5bd; padding: 0; }
+.taskly-ib:hover { background-color: rgba(255, 255, 255, 0.1); color: #ffffff; }
+.taskly-empty { color: #8f8f98; font-size: 12px; padding: 24px 8px; text-align: center; }
+
+/* ---------- editor ---------- */
+.taskly-editor {
+  border-radius: 11px; padding: 10px 12px; spacing: 4px; background-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+.taskly-field {
+  background-color: rgba(0, 0, 0, 0.25); color: #ffffff; caret-color: #ffffff; border-radius: 8px; padding: 6px 8px;
+  border: 1px solid transparent; font-size: 13px; selection-background-color: rgba(255, 255, 255, 0.25);
+}
+.taskly-field:focus { border-color: rgba(255, 255, 255, 0.25); }
+.taskly-field.time { width: 64px; text-align: center; }
+.taskly-field-label { font-size: 10.5px; font-weight: bold; letter-spacing: 0.6px; color: #8f8f98; padding: 6px 2px 0 2px; }
+.taskly-subs { spacing: 0; }
+.taskly-sub-row { border-radius: 7px; padding: 3px 2px; }
+.taskly-sub-row:hover { background-color: rgba(255, 255, 255, 0.06); }
+.taskly-sub { spacing: 8px; }
+.taskly-sub-title { font-size: 12.5px; color: #ececf0; }
+.taskly-sub-title.done { color: rgba(236, 236, 240, 0.5) }
+.taskly-ed-buttons { spacing: 6px; padding-top: 8px; }
+.taskly-btn {
+  border-radius: 8px; padding: 5px 12px; font-size: 12px; color: #ececf0; background-color: rgba(255, 255, 255, 0.1);
+}
+.taskly-btn:hover { background-color: rgba(255, 255, 255, 0.16); }
+.taskly-btn.primary { background-color: #ececf0; color: #111111; }
+.taskly-btn.primary:hover { background-color: #ffffff; }
+
+/* ---------- footer ---------- */
+.taskly-foot { border-top: 1px solid rgba(255, 255, 255, 0.06); margin-top: 8px; padding: 8px 4px 0 6px; spacing: 10px; }
+.taskly-foot-text { font-size: 11px; color: #8f8f98; }
+.taskly-undo { font-size: 11px; font-weight: bold; color: #ececf0; border-radius: 6px; padding: 2px 8px; background-color: rgba(255, 255, 255, 0.1); }
+.taskly-undo:hover { background-color: rgba(255, 255, 255, 0.18); }
+
+/* ---------- settings ---------- */
+.taskly-settings { spacing: 2px; }
+.taskly-back { color: #ececf0; font-weight: bold; padding: 4px 6px; border-radius: 8px; }
+.taskly-back:hover { background-color: rgba(255, 255, 255, 0.07); }
+.taskly-setting { spacing: 10px; padding: 8px 6px; border-radius: 10px; }
+.taskly-kbd { font-family: monospace; font-size: 12px; color: #cfcfd6; }
+.taskly-danger { color: #ff8a7a; font-size: 12.5px; padding: 8px 6px; margin-top: 6px; border-radius: 8px; }
+.taskly-danger:hover { background-color: rgba(255, 80, 80, 0.12); }
+
+/* ================= light theme (look B) ================= */
+.taskly-light .popup-menu-content {
+  background-color: rgba(250, 250, 248, 0.98); border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 20px 50px rgba(30, 30, 60, 0.25);
+}
+.taskly-light .taskly-item, .taskly-light .taskly-item:hover, .taskly-light .taskly-item:focus,
+.taskly-light .taskly-item:active { color: #1c1c1e; }
+.taskly-light .taskly-panel { color: #1c1c1e; }
+.taskly-light .taskly-add { background-color: rgba(0, 0, 0, 0.05); color: #111111; caret-color: #111111; selection-background-color: rgba(0, 0, 0, 0.15); }
+.taskly-light .taskly-add:focus { background-color: #ffffff; border-color: rgba(0, 0, 0, 0.12); }
+.taskly-light .taskly-add-icon { color: #8a8a8e; }
+.taskly-light .taskly-add StLabel.hint-text, .taskly-light .taskly-field StLabel.hint-text { color: rgba(28, 28, 30, 0.45); }
+.taskly-light .taskly-chip { color: #333333; background-color: rgba(0, 0, 0, 0.07); }
+.taskly-light .taskly-chip.title { background-color: transparent; color: #8a8a8e; }
+.taskly-light .taskly-scroll StScrollBar StButton#vhandle { background-color: rgba(0, 0, 0, 0.2); }
+.taskly-light .taskly-scroll StScrollBar StButton#vhandle:hover { background-color: rgba(0, 0, 0, 0.35); }
+.taskly-light .taskly-heading { color: #8a8a8e; }
+.taskly-light .taskly-heading-line { background-color: rgba(0, 0, 0, 0.12); }
+.taskly-light .taskly-heading.today { color: #1c1c1e; }
+.taskly-light .taskly-heading.overdue { color: #c8402e; }
+.taskly-light .taskly-heading.overdue .taskly-heading-line { background-color: rgba(200, 64, 46, 0.3); }
+.taskly-light .taskly-row { background-color: rgba(255, 255, 255, 0.85); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+.taskly-light .taskly-row:hover { background-color: #ffffff; }
+.taskly-light .taskly-row:selected { background-color: #ffffff; border-color: #1c1c1e; }
+.taskly-light .taskly-row:active { background-color: rgba(0, 0, 0, 0.06); }
+.taskly-light .taskly-ck { border-color: rgba(0, 0, 0, 0.35); }
+.taskly-light .taskly-row.done .taskly-ck, .taskly-light .taskly-ck.on { background-color: #1c1c1e; border-color: #1c1c1e; }
+.taskly-light .taskly-ck-icon { color: #ffffff; }
+.taskly-light .taskly-title { color: #1c1c1e; }
+.taskly-light .taskly-row.done .taskly-title { color: rgba(28, 28, 30, 0.45); }
+.taskly-light .taskly-meta { color: #8a8a8e; }
+.taskly-light .taskly-meta.overdue { color: #c8402e; }
+.taskly-light .taskly-star { color: #1c1c1e; }
+.taskly-light .taskly-strike { background-color: rgba(28, 28, 30, 0.5); }
+.taskly-light .taskly-ib { color: #6b6b70; }
+.taskly-light .taskly-ib:hover { background-color: rgba(0, 0, 0, 0.06); color: #111111; }
+.taskly-light .taskly-empty { color: #8a8a8e; }
+.taskly-light .taskly-editor { background-color: #ffffff; border-color: #1c1c1e; }
+.taskly-light .taskly-field { background-color: rgba(0, 0, 0, 0.05); color: #111111; caret-color: #111111; selection-background-color: rgba(0, 0, 0, 0.15); }
+.taskly-light .taskly-field:focus { border-color: rgba(0, 0, 0, 0.2); }
+.taskly-light .taskly-field-label { color: #8a8a8e; }
+.taskly-light .taskly-sub-row:hover { background-color: rgba(0, 0, 0, 0.04); }
+.taskly-light .taskly-sub-title { color: #1c1c1e; }
+.taskly-light .taskly-sub-title.done { color: rgba(28, 28, 30, 0.45); }
+.taskly-light .taskly-btn { color: #222222; background-color: rgba(0, 0, 0, 0.06); }
+.taskly-light .taskly-btn:hover { background-color: rgba(0, 0, 0, 0.1); }
+.taskly-light .taskly-btn.primary { background-color: #1c1c1e; color: #ffffff; }
+.taskly-light .taskly-btn.primary:hover { background-color: #000000; }
+.taskly-light .taskly-foot { border-top-color: rgba(0, 0, 0, 0.08); }
+.taskly-light .taskly-foot-text { color: #8a8a8e; }
+.taskly-light .taskly-undo { color: #1c1c1e; background-color: rgba(0, 0, 0, 0.06); }
+.taskly-light .taskly-undo:hover { background-color: rgba(0, 0, 0, 0.12); }
+.taskly-light .taskly-back { color: #1c1c1e; }
+.taskly-light .taskly-back:hover { background-color: rgba(0, 0, 0, 0.05); }
+.taskly-light .taskly-kbd { color: #333333; }
+.taskly-light .taskly-danger { color: #c8402e; }
+.taskly-light .taskly-danger:hover { background-color: rgba(200, 64, 46, 0.08); }

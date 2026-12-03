@@ -1,7 +1,14 @@
 'use strict';
 // The task list: add, edit, check off, repeat, undo, day groups, reminders. Pure JS (only recur.js).
 // Dues are stored as local wall time 'YYYY-MM-DDTHH:MM'; every due has a time.
-const R = imports.recur;
+function _recur() {
+    try {
+        return imports.misc.extensionUtils.getCurrentExtension().imports.recur;
+    } catch (e) {
+        return imports.recur; // plain gjs (tests): extension/ is on the search path
+    }
+}
+const R = _recur();
 
 const UNITS = ['day', 'week', 'month', 'year'];
 let _counter = 0;

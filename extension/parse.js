@@ -1,7 +1,14 @@
 'use strict';
 // Quick-add parser: "Pay rent every month on 1st 10am #home !" -> title, due, repeat, list, star.
 // Pure JS (only recur.js); every recognised piece is cut out of the title. Text in "quotes" is never parsed.
-const R = imports.recur;
+function _recur() {
+    try {
+        return imports.misc.extensionUtils.getCurrentExtension().imports.recur;
+    } catch (e) {
+        return imports.recur; // plain gjs (tests): extension/ is on the search path
+    }
+}
+const R = _recur();
 
 const WEEKDAY = '(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues|tue|wed|thurs|thur|thu|fri|sat)';
 const MONTH = '(january|february|march|april|may|june|july|august|september|october|november|december|' +

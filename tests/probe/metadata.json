@@ -1,0 +1,6 @@
+{
+  "uuid": "taskly-probe@test",
+  "name": "Taskly probe (tests only)",
+  "description": "Drives the Taskly menu inside the headless test shell. Never installed for real.",
+  "shell-version": ["42"]
+}
