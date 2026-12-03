@@ -10,7 +10,7 @@ function _recur() {
 }
 const R = _recur();
 
-const UNITS = ['day', 'week', 'month', 'year'];
+const UNITS = ['minute', 'hour', 'day', 'week', 'month', 'year'];
 let _counter = 0;
 const newId = () => `${Date.now().toString(36)}${(_counter++).toString(36)}`;
 const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -275,12 +275,21 @@ var TaskList = class TaskList {
             .sort((a, b) => (a.due < b.due ? -1 : 1));
     }
 
+    /** A reminder was shown. Minute/hour repeats ("every 20 min") then move on by themselves, so they nudge again. */
     markNotified(id) {
         this.dropUndo();
         const t = this.get(id);
-        if (t) {
-            t.lastNotified = t.due;
-            t.snoozedUntil = null;
+        if (!t)
+            return;
+        t.lastNotified = t.due;
+        t.snoozedUntil = null;
+        const d = R.parseLocal(t.due);
+        if (d && R.intervalMs(t.repeat)) {
+            const next = R.safeFormat(R.nextAfter(d, t.repeat, new Date(this._now())));
+            if (next) {
+                t.due = next;
+                t.lastNotified = null;
+            }
         }
     }
 

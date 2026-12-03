@@ -34,6 +34,8 @@ It's the sibling of [Authora](https://github.com/NIRAV-PATEL-15/authora-gnome) (
 | `Pay rent every month on 1st 10am` | "Pay rent", on the 1st of every month at 10:00 |
 | `Gym every mon and thu 7am` | "Gym", Mondays and Thursdays at 7:00 |
 | `Standup every weekday 9:30` | "Standup", Monday to Friday at 9:30 |
+| `Drink water every 20 mins` | "Drink water", a reminder every 20 minutes, starting 20 minutes from now |
+| `Stretch every 2 hours from 9am` | "Stretch", at 9:00, 11:00, 13:00… (the next one after now) |
 | `Water plants every 3 days` | "Water plants", every 3 days at your default time (09:00) |
 | `Call mom tomorrow 6pm` | "Call mom", tomorrow at 18:00 |
 | `Dentist next friday` | "Dentist", Friday of next week at 09:00 |
@@ -48,8 +50,11 @@ What it understands:
 - **Dates:** `today`, `tomorrow`, `tonight`, a weekday (`friday`, `next friday`; short names need a cue: `on fri`,
   `next sat`), `5 dec` or `dec 5`, `29 feb` (the next leap year), `2026-12-24`, `in N days|hours|min`.
 - **Times:** `10am`, `6:30pm`, `18:00`, `at 7pm`, `noon`, `midnight`.
-- **Repeats:** `daily`, `weekly`, `monthly`, `yearly`, `every N days|weeks|months|years`, `every weekday`,
+- **Repeats:** `hourly`, `daily`, `weekly`, `monthly`, `yearly`, `every N min|hours|days|weeks|months|years`, `every weekday`,
   `every mon and thu`, `every month on 15th` / `on last day`.
+
+Minute and hour repeats are nudges: after each reminder the task moves on to its next time by itself, so you don't
+have to tick it off. **Stop repeating** in the editor (✎) ends them.
 
 A date without a time uses the **default reminder time** (09:00, changeable in settings). A time without a date means
 today, or tomorrow if that time has already passed. A monthly task on the 31st falls on the last day of shorter months.

@@ -17,7 +17,7 @@ const SHORT_DAY = '(mon|tues|tue|wed|thurs|thur|thu|fri)';
 const WORD_DAY = '(sun|sat)'; // also ordinary words: need "next"/"this", or "on" plus a time
 const MONTH = '(january|february|march|april|may|june|july|august|september|october|november|december|' +
     'jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)';
-const UNITS = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' };
+const UNITS = { hourly: 'hour', daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' };
 
 const weekdayIndex = w => ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(w.slice(0, 3).toLowerCase());
 const monthIndex = m => ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
@@ -58,6 +58,9 @@ function parse(text, now, opts = {}) {
         const days = m[1].toLowerCase().match(new RegExp(WEEKDAY, 'g')).map(weekdayIndex);
         o.repeat = { every: 1, unit: 'week', weekdays: [...new Set(days)].sort((a, b) => a - b) };
     }) ||
+    take(w('every\\s+(?:(\\d+)\\s+)?(minutes?|mins?|hours?|hrs?)'), m => {
+        o.repeat = { every: m[1] ? Math.min(R.MAX_EVERY, Math.max(1, +m[1])) : 1, unit: /^h/i.test(m[2]) ? 'hour' : 'minute' };
+    }) ||
     take(w('every\\s+(?:(\\d+)\\s+)?(day|week|month|year)s?(?:\\s+on\\s+(?:the\\s+)?(?:(\\d{1,2})(?:st|nd|rd|th)?|(last\\s+day)))?'), m => {
         o.repeat = { every: m[1] ? Math.min(R.MAX_EVERY, Math.max(1, +m[1])) : 1, unit: m[2].toLowerCase() };
         if (o.repeat.unit === 'month' && m[4])
@@ -65,7 +68,7 @@ function parse(text, now, opts = {}) {
         else if (o.repeat.unit === 'month' && m[3] && +m[3] >= 1 && +m[3] <= 31)
             o.repeat.monthDay = +m[3];
     }) ||
-    take(w('(daily|weekly|monthly|yearly)'), m => (o.repeat = { every: 1, unit: UNITS[m[1].toLowerCase()] }));
+    take(w('(hourly|daily|weekly|monthly|yearly)'), m => (o.repeat = { every: 1, unit: UNITS[m[1].toLowerCase()] }));
 
     // Times
     take(w('(?:at\\s+)?(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)'), m => {
@@ -124,7 +127,7 @@ function parse(text, now, opts = {}) {
     take(/(?<=\s)!(?=\s|$)/, () => (o.star = true));
 
     // Title: drop an "on/at/by/for" left right before a cut piece ("Buy gift for wednesday"), then the marks
-    let title = s.replace(/(^|\s)(on|at|by|for)\s+(?=\u0002)/gi, '$1').replace(/\u0002/g, ' ')
+    let title = s.replace(/(^|\s)(on|at|by|for|from)\s+(?=\u0002)/gi, '$1').replace(/\u0002/g, ' ')
         .replace(/\s+/g, ' ').trim();
     title = title.replace(/\u0001(\d+)\u0001/g, (_m, i) => literals[+i]);
     if (/^[A-Z]/.test(text.trim()) && /^[a-z]/.test(title))
@@ -162,6 +165,8 @@ function resolveDue(o, now, today, defaultTime) {
         d.setHours(h, min, 0, 0);
         return d;
     }
+    if (o.repeat && R.intervalMs(o.repeat) && o.h === null) // "every 20 min": the first one is 20 min from now
+        return R.nextAfter(new Date(Math.floor(now.getTime() / 60e3) * 60e3), o.repeat, now);
     const start = new Date(today);
     start.setHours(h, min, 0, 0);
     if (o.repeat)

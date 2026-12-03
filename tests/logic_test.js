@@ -384,3 +384,26 @@ test('sec1_huge_repeat_and_dates_stay_valid', () => {
     const fresh = TaskList.fromJSON({ version: 1, tasks: [{ id: 'a', title: 'A', due: '2026-12-03T09:00', repeat: { every: 1e308, unit: 'year' } }] });
     eq(fresh.items[0].repeat.every, 1000, 'loaded every is capped');
 });
+
+test('interval_repeats_minutes_and_hours', () => {
+    const p = parse('drink water every 20 mins', NOW);
+    eq(p.title, 'drink water', 'title');
+    eq(JSON.stringify(p.repeat), '{"every":20,"unit":"minute"}', 'rule');
+    eq(F(p.due), '2026-12-03T14:20', 'first one 20 min from now');
+    eq(R.repeatLabel(p.repeat), 'every 20 min', 'label');
+    eq(JSON.stringify(parse('Stretch every hour', NOW).repeat), '{"every":1,"unit":"hour"}', 'every hour');
+    eq(R.repeatLabel({ every: 1, unit: 'hour' }), 'hourly', 'hourly label');
+    eq(R.repeatLabel({ every: 2, unit: 'hour' }), 'every 2 hours', 'hours label');
+    eq(JSON.stringify(parse('Eyes hourly', NOW).repeat), '{"every":1,"unit":"hour"}', 'hourly');
+    eq(F(parse('Meds every 2 hrs from 9am', NOW).due), '2026-12-03T15:00', 'anchored on 9:00, next after now');
+    eq(F(R.nextAfter(L('2026-12-01T09:00'), { every: 20, unit: 'minute' }, NOW)), '2026-12-03T14:20', 'jumps ahead quickly');
+    // a reminder for an interval task moves it to the next time, so it nudges again
+    const t = new TaskList({ now: () => NOWMS });
+    const x = t.add({ title: 'Water', due: at('2026-12-03T14:00'), repeat: p.repeat });
+    eq(t.dueReminders(NOW).length, 1, 'due now');
+    t.markNotified(x.id);
+    eq(t.get(x.id).due, '2026-12-03T14:20', 'rolled to next');
+    eq(t.dueReminders(NOW).length, 0, 'not again until then');
+    eq(t.dueReminders(new Date(NOWMS + 20 * 60e3)).length, 1, 'fires again 20 min later');
+    eq(TaskList.fromJSON({ version: 1, tasks: [{ id: 'a', title: 'A', due: '2026-12-03T14:00', repeat: { every: 5, unit: 'minute' } }] }).items[0].repeat.unit, 'minute', 'loads');
+});

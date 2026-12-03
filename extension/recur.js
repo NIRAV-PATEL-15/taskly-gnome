@@ -2,7 +2,7 @@
 // Dates and repeat rules. Pure JS, no Shell imports. All arithmetic is on local dates with setDate/setMonth/
 // setFullYear, so a reminder keeps its wall-clock time across daylight-saving changes.
 //
-// Rule: { every: n, unit: 'day'|'week'|'month'|'year', weekdays?: [0..6] (0 = Sun), monthDay?: 1..31 | -1 (last day) }
+// Rule: { every: n, unit: 'minute'|'hour'|'day'|'week'|'month'|'year', weekdays?: [0..6] (0 = Sun), monthDay?: 1..31 | -1 (last day) }
 
 var DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 var MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -54,9 +54,18 @@ function withMonthDay(d, md) {
     return x;
 }
 
+/** Length of one step in ms for minute/hour rules ("every 20 min"), else 0. */
+function intervalMs(rule) {
+    const unit = rule && !(rule.weekdays && rule.weekdays.length) && { minute: 60e3, hour: 3600e3 }[rule.unit];
+    return unit ? unit * Math.max(1, rule.every || 1) : 0;
+}
+
 /** One occurrence after `d`. */
 function step(d, rule) {
     const n = Math.max(1, rule.every || 1);
+    const ms = intervalMs(rule);
+    if (ms)
+        return new Date(d.getTime() + ms);
     if (rule.weekdays && rule.weekdays.length) {
         let x = addDays(d, 1);
         while (!rule.weekdays.includes(x.getDay()))
@@ -82,6 +91,9 @@ function step(d, rule) {
 
 /** At least one step, then the first occurrence after `now`. */
 function nextAfter(d, rule, now) {
+    const ms = intervalMs(rule);
+    if (ms) // jump straight there: a laptop shut for a week would be thousands of 20-minute steps
+        return new Date(d.getTime() + ms * Math.max(1, Math.floor((now - d) / ms) + 1));
     let x = step(d, rule);
     for (let i = 0; x <= now && i < 100000; i++)
         x = step(x, rule);
@@ -91,6 +103,8 @@ function nextAfter(d, rule, now) {
 /** The first occurrence on or after `start` that is after `now` (for a new repeating task without a date). */
 function firstOnOrAfter(start, rule, now) {
     let x = new Date(start);
+    if (intervalMs(rule))
+        return x > now ? x : nextAfter(x, rule, now);
     if (rule.weekdays && rule.weekdays.length) {
         while (x <= now || !rule.weekdays.includes(x.getDay()))
             x = addDays(x, 1);
@@ -129,7 +143,9 @@ function repeatLabel(rule) {
         return s.map(i => DAY_NAMES[i]).join(', ');
     }
     const n = rule.every || 1;
-    const base = n === 1 ? { day: 'daily', week: 'weekly', month: 'monthly', year: 'yearly' }[rule.unit]
+    if (rule.unit === 'minute')
+        return n === 1 ? 'every minute' : `every ${n} min`;
+    const base = n === 1 ? { hour: 'hourly', day: 'daily', week: 'weekly', month: 'monthly', year: 'yearly' }[rule.unit]
         : `every ${n} ${rule.unit}s`;
     if (rule.unit === 'month' && rule.monthDay)
         return `${base} on ${rule.monthDay === -1 ? 'last day' : ordinal(rule.monthDay)}`;
