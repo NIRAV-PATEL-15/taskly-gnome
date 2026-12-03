@@ -32,6 +32,8 @@ function metaText(task, now) {
         const d = R.parseLocal(task.due);
         bits.push(!task.done && d < now ? R.dueLabel(d, now) : `⏰ ${R.timeLabel(d)}`);
     }
+    if (!task.done && task.snoozedUntil && task.snoozedUntil > now.getTime()) // "10 min" on a reminder
+        bits.push(`💤 ${R.dueLabel(new Date(task.snoozedUntil), now)}`);
     if (task.repeat)
         bits.push(`↻ ${R.repeatLabel(task.repeat)}`);
     if (task.list)

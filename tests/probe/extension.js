@@ -117,6 +117,8 @@ function run() {
         check(src.notifications.length === shown, 'not notified twice');
         n.actions.find(a => a.label === '10 min').callback();
         check(tasks.get(od.id).snoozedUntil > Date.now(), 'snoozed');
+        const meta = Main.extensionManager.lookup('taskly@niravpatel15').imports.row.metaText(tasks.get(od.id), new Date());
+        check(/💤 Today \d+:\d\d/.test(meta), `row shows the snooze: ${meta}`);
         n.actions.find(a => a.label === 'Done').callback();
         check(tasks.get(od.id).done, 'Done action');
 

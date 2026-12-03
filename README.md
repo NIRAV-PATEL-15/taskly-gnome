@@ -21,7 +21,7 @@ It's the sibling of [Authora](https://github.com/NIRAV-PATEL-15/authora-gnome) (
 - **Repeating tasks:** when you check one off, that day's copy stays struck through and the next one appears on its
   next date.
 - **Reminders** as GNOME notifications at the due time, with **Done**, **10 min**, **1 hour** and **Tomorrow** buttons.
-  They also show on the lock screen.
+  A snoozed task shows when it will remind you again (`💤 Today 17:47`). Reminders also fire while the screen is locked.
 - **Edit** with the ✎ pencil: title, date and repeat, notes and **subtasks**.
 - **Star** important tasks (they go first in their day), **lists** with `#work`, **search** with `/`.
 - **Undo** after checking off or deleting a task.
