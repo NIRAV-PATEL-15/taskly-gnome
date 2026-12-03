@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Taskly mockups</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Inter,Cantarell,Ubuntu,"Segoe UI",sans-serif;font-size:13.5px;color:#ddd;background:#141414}
+.intro{max-width:1260px;margin:16px auto 6px;padding:0 18px;color:#9a9a9a;line-height:1.55}.intro b{color:#eee}
+.intro kbd,.hint kbd{border:1px solid #444;border-radius:4px;padding:0 5px;font-size:11.5px;color:#ccc}
+.intro code{background:#262626;border-radius:4px;padding:1px 5px;color:#e8e8e8}
+.stage{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;padding:10px 16px 20px}
+.cap{font-weight:600;margin:0 0 8px 2px;color:#eee;cursor:pointer}.cap span{display:block;font-weight:400;color:#8a8a8a;font-size:12px;margin-top:2px;max-width:380px}
+.col.picked .cap{color:#7fd1a0}.col.picked .cap:after{content:"  ✓ selected";font-size:12px}
+.wall{border-radius:18px;padding:0 14px 14px;background-size:cover;position:relative}
+.w1{background:linear-gradient(135deg,#1e2a4a,#3a1f45 55%,#0f3b3a)}
+.w2{background:linear-gradient(135deg,#c3cfe2,#f5d0c5)}
+.w3{background:linear-gradient(160deg,#20262e,#2c3a33 60%,#3b2f2a)}
+/* fake top bar */
+.bar{height:28px;margin:0 -14px 10px;border-radius:18px 18px 0 0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:0 14px;color:#eee;font-size:12.5px}
+.bar .clock{position:absolute;left:50%;transform:translateX(-50%);font-weight:600}
+.tb{position:relative;width:26px;height:22px;display:grid;place-items:center;border-radius:99px;background:rgba(255,255,255,.16)}
+.tb svg{width:15px;height:15px}
+.badge{position:absolute;top:-3px;right:-5px;min-width:15px;height:15px;border-radius:99px;background:#e0e0e0;color:#111;font-size:9.5px;font-weight:700;display:grid;place-items:center;padding:0 3px}
+.w3 .badge{background:#e66b5b;color:#fff}
+
+.p{width:380px;border-radius:16px;padding:10px;margin-left:auto;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);outline:none}
+.add{border-radius:11px;padding:9px 12px;margin-bottom:8px}
+.add .row1{display:flex;align-items:center;gap:8px}
+.add svg{width:15px;height:15px;flex:none}
+.add input{flex:1;border:0;outline:none;background:none;font:inherit}
+.pv{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;font-size:11px}
+.pv:empty{display:none}
+.chip{border-radius:6px;padding:1px 7px;display:inline-flex;gap:4px;align-items:center}
+.pv .ttl{opacity:.75;width:100%;font-size:11px;margin-bottom:1px}
+.tabs{display:flex;gap:4px;margin:0 2px 6px;flex-wrap:wrap}
+.tab{font-size:12px;padding:4px 10px;border-radius:99px;cursor:pointer;transition:background .15s,color .15s}
+.prog{display:flex;align-items:center;gap:10px;margin:2px 6px 8px;font-size:12px}
+.prog .trk{flex:1;height:5px;border-radius:99px;overflow:hidden}
+.prog .fill{height:100%;border-radius:99px;transition:width .4s}
+.lbl{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;margin:14px 6px 6px;font-weight:600;display:flex;align-items:center;gap:10px;cursor:default;white-space:nowrap}
+.lbl:first-child{margin-top:6px}
+.lbl .ln{flex:1;height:1px;background:currentColor;opacity:.3}
+.lbl .cnt{font-weight:500;letter-spacing:0;opacity:.8}
+.lbl.od{color:#ff8a7a!important}.v2 .lbl.od{color:#c8402e!important}
+.lbl.now{color:inherit!important}
+.lbl.tog{cursor:pointer}
+.list{max-height:430px;overflow:auto;padding:1px;scrollbar-width:thin}
+.it{border-radius:11px;padding:9px 12px 9px 10px;margin-bottom:6px;cursor:pointer;position:relative;display:flex;gap:10px;align-items:flex-start;transition:transform .14s cubic-bezier(.2,.8,.2,1),box-shadow .14s,background .14s,opacity .3s}
+.it:hover{transform:translateY(-1px)}
+.ck{width:18px;height:18px;border-radius:50%;flex:none;margin-top:1px;display:grid;place-items:center;transition:background .15s,border-color .15s}
+.ck svg{width:11px;height:11px;opacity:0}
+.it.done .ck svg{opacity:1}
+.body{flex:1;min-width:0}
+.t{line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;display:inline-block;max-width:100%}
+.t:after{content:"";position:absolute;left:0;top:52%;height:1.5px;width:0;background:currentColor;transition:width .28s ease}
+.it.done .t:after{width:100%}
+.it.done .t{opacity:.5}
+.r{font-size:11px;margin-top:3px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.r .od{color:#ff8a7a}
+.v2 .r .od{color:#c8402e}
+.star{width:14px;height:14px;flex:none;margin-top:3px}
+.acts{position:absolute;right:8px;top:7px;display:flex;gap:2px;opacity:0;transform:translateX(4px);transition:opacity .14s,transform .14s;border-radius:8px}
+.it:hover .acts,.it.sel .acts{opacity:1;transform:none}
+.ib{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;cursor:pointer}
+.ib svg{width:14px;height:14px}
+.ft{display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:8px 6px 2px;min-height:26px;gap:8px}
+.ft kbd{border-radius:4px;padding:0 4px;font-size:10px;margin-right:3px}
+.ft .undo{font-weight:600;cursor:pointer;text-decoration:underline}
+.ft .gear{cursor:pointer;display:grid;place-items:center}.ft .gear svg{width:14px;height:14px}
+/* editor */
+.ed{border-radius:11px;padding:10px 12px;margin-bottom:6px}
+.ed input.f{width:100%;border:0;outline:none;border-radius:8px;padding:6px 8px;font:inherit;margin-bottom:6px}
+.ed .fl{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;margin:6px 2px 4px;font-weight:600}
+.ed .sub{display:flex;gap:8px;align-items:center;padding:3px 2px;font-size:12.5px}
+.ed .sub .ck{width:15px;height:15px}
+.ed .btns{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.ed button{border:0;border-radius:8px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
+.ed textarea{width:100%;border:0;outline:none;border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px;resize:none;height:44px}
+
+/* ---------- V1 Frosted dark (Clipora match) ---------- */
+.v1{background:rgba(28,28,32,.62);border:1px solid rgba(255,255,255,.08);box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);color:#ececf0}
+.v1 .add{background:rgba(255,255,255,.07);color:#8f8f98}.v1 .add input{color:#fff}.v1 .add:focus-within{background:rgba(255,255,255,.11);box-shadow:0 0 0 1.5px rgba(255,255,255,.18)}
+.v1 .chip{background:rgba(255,255,255,.12);color:#e6e6ea}
+.v1 .lbl,.v1 .r,.v1 .ft,.v1 .pv .ttl{color:#8f8f98}
+.v1 .it{background:rgba(255,255,255,.05)}
+.v1 .it.sel{background:rgba(255,255,255,.12);box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
+.v1 .ck{border:1.5px solid rgba(255,255,255,.45)}.v1 .it.done .ck{background:#ececf0;border-color:#ececf0;color:#111}
+.v1 .ib,.v1 .ft .gear{color:#b5b5bd}.v1 .ib:hover{background:rgba(255,255,255,.1)}.v1 .ft kbd{background:rgba(255,255,255,.08);color:#bbb}
+.v1 .acts{background:rgba(50,50,56,.9)}
+.v1 .ed{background:rgba(255,255,255,.1);box-shadow:0 0 0 1.5px rgba(255,255,255,.4)}.v1 .ed input.f,.v1 .ed textarea{background:rgba(0,0,0,.25);color:#fff}
+.v1 .ed .fl{color:#8f8f98}.v1 .ed button{background:rgba(255,255,255,.1);color:#eee}.v1 .ed button.pri{background:#ececf0;color:#111}
+.v1 .star{color:#ececf0}
+
+/* ---------- V2 Frosted light ---------- */
+.v2{background:rgba(252,252,250,.72);border:1px solid rgba(255,255,255,.7);box-shadow:0 20px 50px rgba(30,30,60,.25),inset 0 1px 0 rgba(255,255,255,.8);color:#1c1c1e}
+.v2 .add{background:rgba(0,0,0,.05);color:#8a8a8e}.v2 .add input{color:#111}.v2 .add:focus-within{background:rgba(255,255,255,.9);box-shadow:0 0 0 1.5px rgba(0,0,0,.12)}
+.v2 .chip{background:rgba(0,0,0,.07);color:#333}
+.v2 .lbl,.v2 .r,.v2 .ft,.v2 .pv .ttl{color:#8a8a8e}
+.v2 .it{background:rgba(255,255,255,.7);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.v2 .it.sel{background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.08),0 0 0 1.5px #1c1c1e}
+.v2 .ck{border:1.5px solid rgba(0,0,0,.35)}.v2 .it.done .ck{background:#1c1c1e;border-color:#1c1c1e;color:#fff}
+.v2 .ib,.v2 .ft .gear{color:#6b6b70}.v2 .ib:hover{background:rgba(0,0,0,.06)}.v2 .ft kbd{background:rgba(0,0,0,.07);color:#555}
+.v2 .acts{background:rgba(255,255,255,.95)}
+.v2 .ed{background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.08),0 0 0 1.5px #1c1c1e}.v2 .ed input.f,.v2 .ed textarea{background:rgba(0,0,0,.05);color:#111}
+.v2 .ed .fl{color:#8a8a8e}.v2 .ed button{background:rgba(0,0,0,.06);color:#222}.v2 .ed button.pri{background:#1c1c1e;color:#fff}
+.v2 .star{color:#1c1c1e}
+
+/* ---------- V3 Dark + tabs + progress ---------- */
+.v3{background:rgba(24,26,28,.7);border:1px solid rgba(255,255,255,.08);box-shadow:0 20px 50px rgba(0,0,0,.45);color:#ececf0}
+.v3 .add{background:rgba(255,255,255,.07);color:#8f8f98}.v3 .add input{color:#fff}.v3 .add:focus-within{background:rgba(255,255,255,.11);box-shadow:0 0 0 1.5px rgba(255,255,255,.18)}
+.v3 .chip{background:rgba(255,255,255,.12);color:#e6e6ea}
+.v3 .tab{color:#a0a0a8}.v3 .tab:hover{background:rgba(255,255,255,.07)}.v3 .tab.on{background:#ececf0;color:#111}
+.v3 .prog{color:#a0a0a8}.v3 .prog .trk{background:rgba(255,255,255,.1)}.v3 .prog .fill{background:#ececf0}
+.v3 .lbl,.v3 .r,.v3 .ft,.v3 .pv .ttl{color:#8f8f98}
+.v3 .it{background:transparent;border-radius:9px;margin-bottom:2px;padding:7px 10px}
+.v3 .it.sel{background:rgba(255,255,255,.09)}
+.v3 .ck{border:1.5px solid rgba(255,255,255,.45)}.v3 .it.done .ck{background:#ececf0;border-color:#ececf0;color:#111}
+.v3 .ib,.v3 .ft .gear{color:#b5b5bd}.v3 .ib:hover{background:rgba(255,255,255,.1)}.v3 .ft kbd{background:rgba(255,255,255,.08);color:#bbb}
+.v3 .acts{background:rgba(44,46,50,.95)}
+.v3 .ed{background:rgba(255,255,255,.08)}.v3 .ed input.f,.v3 .ed textarea{background:rgba(0,0,0,.3);color:#fff}
+.v3 .ed .fl{color:#8f8f98}.v3 .ed button{background:rgba(255,255,255,.1);color:#eee}.v3 .ed button.pri{background:#ececf0;color:#111}
+.v3 .star{color:#f0c75e}
+
+/* notification */
+.nsec{max-width:1260px;margin:4px auto 40px;padding:0 18px}
+.nsec h3{color:#eee;font-size:14px;margin:12px 0 4px}.nsec p{color:#8a8a8a;margin:0 0 10px;font-size:12.5px}
+.nwall{border-radius:18px;background:linear-gradient(135deg,#1e2a4a,#3a1f45 55%,#0f3b3a);height:200px;position:relative;overflow:hidden}
+.nwall .bar{margin:0;border-radius:0}
+.note{position:absolute;left:50%;top:40px;transform:translateX(-50%);width:420px;border-radius:14px;background:rgba(36,36,40,.92);box-shadow:0 14px 40px rgba(0,0,0,.5);color:#eee;padding:12px 14px;transition:opacity .3s,transform .3s}
+.note.gone{opacity:0;transform:translate(-50%,-14px)}
+.note .h{display:flex;gap:8px;align-items:center;font-size:11.5px;color:#9a9aa2}.note .h svg{width:13px;height:13px}
+.note .ti{font-weight:600;margin:6px 0 2px}.note .bd{font-size:12.5px;color:#b8b8c0}
+.note .bt{display:flex;gap:6px;margin-top:10px}.note .bt span{flex:1;text-align:center;padding:6px 0;border-radius:8px;background:rgba(255,255,255,.08);font-size:12px;cursor:pointer}
+.note .bt span:hover{background:rgba(255,255,255,.16)}.note .bt span.pri{background:rgba(255,255,255,.88);color:#111}
+.nres{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:#ccc;font-size:12.5px}
+</style></head><body>
+<div class="intro"><b>Taskly: three looks, all working.</b> Tasks are grouped by day: each date is a heading with a line, its tasks are underneath, then the next date. Try the quick-add box: type <code>Pay gas bill every month on 15th 10am #home !</code> or <code>Gym every mon and thu 7am</code> or <code>Call mom tomorrow 6pm</code>. The chips under the box show what Taskly understood. <kbd>Enter</kbd> adds the task. Click anywhere on a task to check it off (only the ✎ pencil opens edit): it <b>stays where it is, struck through</b>. For a repeating task the checked one stays struck on its day, and the next one appears on its next date. Use ✎ to edit (with subtasks), ✕ to delete, and Undo in the footer. Keyboard: <kbd>↓</kbd> from the box into the list, <kbd>↑</kbd><kbd>↓</kbd>, <kbd>Space</kbd> check, <kbd>E</kbd> edit, <kbd>S</kbd> star, <kbd>Del</kbd>, <kbd>Ctrl Z</kbd>. "Today" is Thu 3 Dec, 14:00 in this demo. <b>Click a title to pick that look.</b></div>
+<div class="stage">
+  <div class="col" data-choice="v1"><div class="cap">A · Frosted dark (matches Clipora)<span>The same glass as Clipora: tasks split by day (Overdue, Today, Tomorrow, then each date), one card per task.</span></div>
+    <div class="wall w1"><div class="bar"><span class="clock">Thu 3 Dec 14:00</span><span class="tb" data-badge></span><span>⏻</span></div><div class="p v1" tabindex="0" data-v></div></div></div>
+  <div class="col" data-choice="v2"><div class="cap">B · Frosted light<span>The same layout in light glass, for a light theme or a bright wallpaper.</span></div>
+    <div class="wall w2"><div class="bar"><span class="clock">Thu 3 Dec 14:00</span><span class="tb" data-badge></span><span>⏻</span></div><div class="p v2" tabindex="0" data-v></div></div></div>
+  <div class="col" data-choice="v3"><div class="cap">C · Dark + tabs + progress<span>Day headings plus tabs (Today · Upcoming · All · lists), a "done today" progress bar, flat rows instead of cards (more tasks fit), yellow star, red badge.</span></div>
+    <div class="wall w3"><div class="bar"><span class="clock">Thu 3 Dec 14:00</span><span class="tb" data-badge></span><span>⏻</span></div><div class="p v3" tabindex="0" data-v data-tabs></div></div></div>
+</div>
+<div class="nsec">
+  <h3>Reminder notification (same for all three)</h3>
+  <p>It pops up at the due time, even on the lock screen. The buttons work here.</p>
+  <div class="nwall"><div class="bar"><span class="clock">Sat 5 Dec 09:00</span><span>⏻</span></div>
+    <div class="note" id="note"><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Taskly · now</div>
+      <div class="ti">Water plants</div><div class="bd">↻ every 3 days · #home</div>
+      <div class="bt"><span class="pri" data-n="Done. Next: Tue 8 Dec 09:00">Done</span><span data-n="Snoozed until 09:10">10 min</span><span data-n="Snoozed until 10:00">1 hour</span><span data-n="Snoozed until tomorrow 09:00">Tomorrow</span></div></div>
+    <div class="nres" id="nres"></div></div>
+</div>
+<script>
+const I={plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ chk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+ edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+ del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+ star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>',
+ starO:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>',
+ gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
+ tb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>'};
+const NOW=new Date(2026,11,3,14,0);
+const D=(off,h,m)=>new Date(2026,11,3+off,h,m);
+const DOW=['sun','mon','tue','wed','thu','fri','sat'],DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const hm=d=>d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+function fmt(d){if(!d)return'';const t=hm(d);if(sameDay(d,NOW))return'Today '+t;if(sameDay(d,addDays(NOW,1)))return'Tomorrow '+t;if(sameDay(d,addDays(NOW,-1)))return'Yesterday '+t;
+ const diff=(d-NOW)/864e5;if(diff>0&&diff<6)return DN[d.getDay()]+' '+t;return DN[d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()]+' '+t}
+const ord=n=>n+(n%10===1&&n!==11?'st':n%10===2&&n!==12?'nd':n%10===3&&n!==13?'rd':'th');
+function repLabel(r){if(!r)return'';if(r.wd){const s=[...r.wd].sort();if(s.join()==='1,2,3,4,5')return'weekdays';return s.map(i=>DN[i]).join(', ')}
+ if(r.md)return(r.n>1?'every '+r.n+' months':'monthly')+' on '+(r.md===-1?'last day':ord(r.md));
+ if(r.n===1)return{day:'daily',week:'weekly',month:'monthly',year:'yearly'}[r.unit];return'every '+r.n+' '+r.unit+'s'}
+function step(d,r){const x=new Date(d);if(r.wd){do x.setDate(x.getDate()+1);while(!r.wd.includes(x.getDay()));return x}
+ if(r.unit==='day')x.setDate(x.getDate()+r.n);else if(r.unit==='week')x.setDate(x.getDate()+7*r.n);
+ else if(r.unit==='month'){const md=r.md||d.getDate();x.setDate(1);x.setMonth(x.getMonth()+r.n);const last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();x.setDate(md===-1?last:Math.min(md,last))}
+ else x.setFullYear(x.getFullYear()+r.n);return x}
+function nextAfterNow(d,r){let x=step(d,r);while(x<=NOW)x=step(x,r);return x}
+
+/* ---- quick-add parser (demo version of the real one) ---- */
+const WD='(sun|mon|tue|wed|thu|fri|sat)[a-z]*';
+function parse(src){let s=' '+src+' ';const lit=[];s=s.replace(/"[^"]*"/g,m=>{lit.push(m);return'\u0001'+(lit.length-1)+'\u0001'});
+ const o={};const take=(re,fn)=>{s=s.replace(re,(...a)=>{fn(a);return' '})};
+ take(/\severy\s+weekday\b/i,()=>o.rep={wd:[1,2,3,4,5]});
+ take(new RegExp('\\severy\\s+('+WD+'(?:\\s*(?:,|and|&)\\s*'+WD+')*)','i'),a=>{o.rep={wd:[...a[1].toLowerCase().matchAll(/sun|mon|tue|wed|thu|fri|sat/g)].map(m=>DOW.indexOf(m[0]))}});
+ take(/\severy\s+(\d+)\s+(day|week|month|year)s?\b/i,a=>o.rep={n:+a[1],unit:a[2].toLowerCase()});
+ take(/\severy\s+(day|week|month|year)(?:\s+on\s+(?:the\s+)?(?:(\d{1,2})(?:st|nd|rd|th)?|(last\s+day)))?\b/i,a=>{o.rep={n:1,unit:a[1].toLowerCase()};if(a[2])o.rep.md=+a[2];if(a[3])o.rep.md=-1});
+ take(/\s(daily|weekly|monthly|yearly)\b/i,a=>o.rep={n:1,unit:{daily:'day',weekly:'week',monthly:'month',yearly:'year'}[a[1].toLowerCase()]});
+ take(/\s(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i,a=>{let h=+a[1]%12;if(a[3].toLowerCase()==='pm')h+=12;o.h=h;o.m=+(a[2]||0)});
+ if(o.h===undefined)take(/\s(?:at\s+)?(\d{1,2}):(\d{2})\b/,a=>{o.h=+a[1];o.m=+a[2]});
+ if(o.h===undefined)take(/\s(?:at\s+)?noon\b/i,()=>{o.h=12;o.m=0});
+ take(/\stoday\b/i,()=>o.day=NOW);
+ take(/\stonight\b/i,()=>{o.day=NOW;if(o.h===undefined){o.h=20;o.m=0}});
+ take(/\stomorrow\b/i,()=>o.day=addDays(NOW,1));
+ take(/\sin\s+(\d+)\s+(day|hour|hr|min|minute)s?\b/i,a=>{const n=+a[1],u=a[2].toLowerCase();if(u==='day')o.day=addDays(NOW,n);else{const x=new Date(NOW.getTime()+n*(u[0]==='h'?36e5:6e4));o.day=x;o.h=x.getHours();o.m=x.getMinutes()}});
+ take(new RegExp('\\s(?:on\\s+)?(next\\s+)?'+WD+'\\b','i'),a=>{const w=DOW.indexOf(a[2].toLowerCase());let x=addDays(NOW,1);while(x.getDay()!==w)x=addDays(x,1);if(a[1])x=addDays(x,7);o.day=x});
+ take(/\s#(\w+)/,a=>o.list=a[1]);
+ take(/\s!(?=\s)/,()=>o.star=1);
+ let title=s.replace(/\u0001(\d+)\u0001/g,(m,i)=>lit[i].slice(1,-1)).replace(/\s+/g,' ').trim();
+ title=title.replace(/\s+(on|at|by)$/i,'');
+ const hasTime=o.h!==undefined,hasDate=!!o.day;let due=null;
+ if(hasDate||hasTime||o.rep){const h=hasTime?o.h:9,m=hasTime?o.m:0;
+  if(hasDate){due=new Date(o.day);due.setHours(h,m,0,0)}
+  else if(o.rep&&o.rep.wd){due=new Date(NOW);due.setHours(h,m,0,0);while(!o.rep.wd.includes(due.getDay())||due<=NOW)due=addDays(due,1)}
+  else if(o.rep&&o.rep.md){due=new Date(NOW);due.setHours(h,m,0,0);const last=new Date(due.getFullYear(),due.getMonth()+1,0).getDate();due.setDate(o.rep.md===-1?last:Math.min(o.rep.md,last));if(due<=NOW)due=step(due,o.rep)}
+  else{due=new Date(NOW);due.setHours(h,m,0,0);if(due<=NOW)due=addDays(due,1)}}
+ return{title,due,rep:o.rep||null,list:o.list||null,star:!!o.star,any:!!(due||o.list||o.star)}}
+
+const SEED=()=>[
+ {t:'Call bank about card',due:D(-1,17,0),star:1},
+ {t:'Review PR #42',due:D(0,16,0),list:'work'},
+ {t:'Buy groceries',due:D(0,18,30),list:'home',subs:[{t:'Milk',d:1},{t:'Eggs',d:0},{t:'Bread',d:1}]},
+ {t:'Standup notes',due:D(1,9,30),rep:{wd:[1,2,3,4,5]},list:'work'},
+ {t:'Water plants',due:D(2,9,0),rep:{n:3,unit:'day'},list:'home'},
+ {t:'Pay rent',due:new Date(2027,0,1,10,0),rep:{n:1,unit:'month',md:1},star:1},
+ {t:'Read "Atomic Habits"'},
+ {t:'Renew passport',list:'home'},
+ {t:'Send invoice to client',due:D(0,11,0),done:1,doneAt:D(0,11,0),list:'work'},
+ {t:'Book dentist',due:D(0,10,0),done:1,doneAt:D(0,10,0)},
+ {t:'Pay electricity bill',due:D(-1,10,0),done:1,doneAt:D(-1,12,0),star:1},
+];
+const p2=n=>String(n).padStart(2,'0');
+function gkey(x){if(!x.due)return'8';if(!x.done&&x.due<NOW)return'0';const d=x.due;return'1'+d.getFullYear()+p2(d.getMonth())+p2(d.getDate())}
+function glabel(k,x){if(k==='8')return'No date';if(k==='0')return'Overdue';const d=x.due;
+ const base=DN[d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()]+(d.getFullYear()!==NOW.getFullYear()?' '+d.getFullYear():'');
+ if(sameDay(d,NOW))return'Today · '+base;if(sameDay(d,addDays(NOW,-1)))return'Yesterday · '+base;if(sameDay(d,addDays(NOW,1)))return'Tomorrow · '+base;return base}
+
+function badgeCount(data){return data.filter(x=>!x.done&&x.due&&(x.due<NOW||sameDay(x.due,NOW))).length}
+
+document.querySelectorAll('[data-v]').forEach(root=>{
+ const wall=root.closest('.wall'),tbEl=wall.querySelector('[data-badge]');
+ let data=SEED().map((x,i)=>({id:i,subs:[],...x}));let nid=100,sel=-1,editing=null,showDone=false,tab='Today',undo=null,undoT=0,msg='';
+ const tabs='tabs' in root.dataset;
+ root.innerHTML=`<div class="add"><div class="row1">${I.plus}<input placeholder="Add a task… try “Gym every mon and thu 7am”"></div><div class="pv"></div></div>${tabs?'<div class="tabs"></div><div class="prog"></div>':''}<div class="list"></div><div class="ft"></div>`;
+ const inp=root.querySelector('input'),PV=root.querySelector('.pv'),L=root.querySelector('.list'),F=root.querySelector('.ft'),T=root.querySelector('.tabs'),P=root.querySelector('.prog');
+ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+ function chips(p){return(p.due?`<span class="chip">📅 ${fmt(p.due)}</span>`:'')+(p.rep?`<span class="chip">↻ ${repLabel(p.rep)}</span>`:'')+(p.list?`<span class="chip">#${p.list}</span>`:'')+(p.star?`<span class="chip">★ starred</span>`:'')}
+ function preview(){const v=inp.value.trim();if(!v){PV.innerHTML='';return}const p=parse(v);PV.innerHTML=`<div class="ttl">“${esc(p.title||'…')}”</div>`+(p.any?chips(p):'<span class="chip" style="opacity:.6">no date · just a task</span>')}
+ function lists(){return[...new Set(data.map(x=>x.list).filter(Boolean))]}
+ function filtered(){if(!tabs)return data;if(tab==='Today')return data.filter(x=>x.due?(sameDay(x.due,NOW)||(!x.done&&x.due<NOW)):(x.done&&sameDay(x.doneAt||NOW,NOW)));
+  if(tab==='Upcoming')return data.filter(x=>!x.done&&x.due&&x.due>NOW&&!sameDay(x.due,NOW));if(tab==='All')return data;return data.filter(x=>x.list===tab.slice(1))}
+ function visible(){const f=filtered();const out=[];[...new Set(f.map(gkey))].sort().forEach(g=>{let xs=f.filter(x=>gkey(x)===g);xs.sort((a,b)=>(b.star|0)-(a.star|0)||((a.due||0)-(b.due||0)));out.push(...xs)});return out}
+ function setUndo(text,fn){undo=fn;msg=text;clearTimeout(undoT);undoT=setTimeout(()=>{undo=null;msg='';renderFt()},6000)}
+ function toggle(x){
+  if(x.done){if(x.src){data.splice(data.indexOf(x),1);x.src.due=x.due}else x.done=0;render();return}
+  if(x.rep){// this occurrence stays here, struck through; the task itself moves on to its next date
+   const occ={...x,id:nid++,done:1,doneAt:NOW,src:x,subs:x.subs.map(s=>({...s}))};data.push(occ);const prev=x.due;x.due=nextAfterNow(x.due,x.rep);x.subs.forEach(s=>s.d=0);
+   setUndo(`↻ Next: ${fmt(x.due)}`,()=>{data.splice(data.indexOf(occ),1);x.due=prev});render();return}
+  x.done=1;x.doneAt=NOW;setUndo(`Done “${x.t.slice(0,22)}”`,()=>{x.done=0});render()}
+ function remove(x){const i=data.indexOf(x);data.splice(i,1);setUndo(`Deleted “${x.t.slice(0,20)}”`,()=>data.splice(i,0,x));render()}
+ function meta(x){const p=[];if(x.due){const od=!x.done&&x.due<NOW;p.push(`<span class="${od?'od':''}">${od||x.done?fmt(x.due):'⏰ '+hm(x.due)}</span>`)}if(x.rep)p.push(`<span>↻ ${repLabel(x.rep)}</span>`);if(x.list)p.push(`<span>#${x.list}</span>`);
+  if(x.subs.length)p.push(`<span>☑ ${x.subs.filter(s=>s.d).length}/${x.subs.length}</span>`);return p.join('<span>·</span>')}
+ function editor(x){const d=document.createElement('div');d.className='ed';
+  d.innerHTML=`<input class="f" data-k="t" value="${esc(x.t).replace(/"/g,'&quot;')}"><div class="fl">When</div><input class="f" data-k="w" placeholder="e.g. tomorrow 6pm, every 2 weeks" value="${x.due?fmt(x.due):''}${x.rep?' · '+repLabel(x.rep):''}"><div class="pv" data-pv></div>
+  <div class="fl">Notes</div><textarea data-k="n" placeholder="Add notes">${esc(x.notes||'')}</textarea>
+  <div class="fl">Subtasks</div><div data-subs></div><input class="f" data-k="s" placeholder="+ Add subtask, Enter">
+  <div class="btns">${x.rep?'<button data-b="stop">Stop repeating</button>':''}<button data-b="cancel">Cancel</button><button class="pri" data-b="save">Save</button></div>`;
+  const S=d.querySelector('[data-subs]'),W=d.querySelector('[data-k=w]'),WP=d.querySelector('[data-pv]');let wParsed=null;
+  const rs=()=>{S.innerHTML='';x.subs.forEach(s=>{const r=document.createElement('div');r.className='sub'+(s.d?' done':'');r.innerHTML=`<span class="ck" style="${s.d?'background:currentColor':''}"></span><span style="${s.d?'text-decoration:line-through;opacity:.5':''}">${esc(s.t)}</span>`;r.onclick=()=>{s.d=!s.d;rs()};S.append(r)})};rs();
+  W.onfocus=()=>{if(!wParsed)W.select()};
+  W.oninput=()=>{wParsed=parse('x '+W.value);WP.innerHTML=chips(wParsed)};
+  d.querySelector('[data-k=s]').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim()){x.subs.push({t:e.target.value.trim(),d:0});e.target.value='';rs()}e.stopPropagation()};
+  d.querySelectorAll('input,textarea').forEach(e=>{if(e.dataset.k!=='s')e.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Escape'){editing=null;render();root.focus()}if(ev.key==='Enter'&&e.tagName==='INPUT')save()})});
+  const save=()=>{x.t=d.querySelector('[data-k=t]').value.trim()||x.t;x.notes=d.querySelector('[data-k=n]').value;if(wParsed){if(wParsed.due)x.due=wParsed.due;x.rep=wParsed.rep||x.rep;if(wParsed.list)x.list=wParsed.list}editing=null;render();root.focus()};
+  d.querySelector('[data-b=save]').onclick=save;d.querySelector('[data-b=cancel]').onclick=()=>{editing=null;render()};
+  const st=d.querySelector('[data-b=stop]');if(st)st.onclick=()=>{x.rep=null;editing=null;render()};
+  setTimeout(()=>d.querySelector('[data-k=t]').focus(),0);return d}
+ function renderFt(){const open=data.filter(x=>!x.done),due=badgeCount(data);
+  F.innerHTML=undo?`<span>${esc(msg)}</span><span class="undo">Undo</span>`:`<span>${due} due today · ${open.length} open</span><span><kbd>Space</kbd>done <kbd>E</kbd>edit <kbd>S</kbd>star</span><span class="gear" title="Settings">${I.gear}</span>`;
+  const u=F.querySelector('.undo');if(u)u.onclick=()=>{const f=undo;undo=null;msg='';f();render()};
+  tbEl.innerHTML=I.tb+(due?`<span class="badge">${due}</span>`:'')}
+ function render(){
+  if(T){T.innerHTML=['Today','Upcoming','All',...lists().map(l=>'#'+l)].map(n=>`<span class="tab ${n===tab?'on':''}">${n}</span>`).join('');T.querySelectorAll('.tab').forEach(e=>e.onclick=()=>{tab=e.textContent;sel=-1;render()});
+   const today=data.filter(x=>(x.done&&sameDay(x.doneAt||NOW,NOW))||(!x.done&&x.due&&(x.due<NOW||sameDay(x.due,NOW)))),dn=today.filter(x=>x.done).length;
+   P.innerHTML=`<span>${dn} of ${today.length} done today</span><div class="trk"><div class="fill" style="width:${today.length?dn/today.length*100:0}%"></div></div>`}
+  const vis=visible();if(sel>=vis.length)sel=vis.length-1;L.innerHTML='';let last='';
+  const f=filtered();
+  const hdr=(k,x,extra,arrow)=>{const g=f.filter(y=>gkey(y)===k),dn=g.filter(y=>y.done).length,n=dn?dn+'/'+g.length+' done':g.length;const cls=k==='0'?' od':(x&&x.due&&sameDay(x.due,NOW)&&k!=='9'?' now':'');
+   return`<div class="lbl${cls}${extra||''}"><span>${glabel(k,x)}</span><span class="ln"></span><span class="cnt">${n}${arrow||''}</span></div>`};
+  vis.forEach((x,i)=>{const g=gkey(x);if(g!==last){last=g;L.insertAdjacentHTML('beforeend',hdr(g,x))}
+   if(editing===x){L.append(editor(x));return}
+   const d=document.createElement('div');d.className='it'+(i===sel?' sel':'')+(x.done?' done':'');
+   d.innerHTML=`<span class="ck" data-a="ck">${I.chk}</span><div class="body"><div class="t">${esc(x.t)}</div><div class="r">${meta(x)}</div></div>${x.star?`<span class="star">${I.star}</span>`:''}`+
+    `<div class="acts"><span class="ib" data-a="star" title="Star">${x.star?I.star:I.starO}</span><span class="ib" data-a="edit" title="Edit">${I.edit}</span><span class="ib" data-a="del" title="Delete">${I.del}</span></div>`;
+   d.onclick=e=>{const a=e.target.closest('[data-a]');sel=i;if(!a){toggle(x);return}const k=a.dataset.a;
+    if(k==='ck')toggle(x);if(k==='star'){x.star=!x.star;render()}if(k==='edit'){editing=x;render()}if(k==='del')remove(x)};
+   d.onmouseenter=()=>{if(sel!==i&&!editing){sel=i;L.querySelectorAll('.it').forEach((n,j)=>n.classList.toggle('sel',n===d))}};
+   L.append(d)});
+  if(!vis.length)L.insertAdjacentHTML('beforeend','<div class="lbl" style="justify-content:center;margin:24px">Nothing here 🎉</div>');
+  const s=L.querySelectorAll('.it')[sel];if(s)s.scrollIntoView({block:'nearest'});
+  renderFt()}
+ inp.oninput=preview;
+ inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim()){const p=parse(inp.value.trim());const x={id:nid++,t:p.title||inp.value.trim(),due:p.due,rep:p.rep,list:p.list,star:p.star,subs:[]};data.push(x);inp.value='';preview();
+   if(tabs&&!filtered().includes(x))tab='All';sel=visible().indexOf(x);render();const n=L.querySelectorAll('.it')[sel];if(n){n.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'})}e.stopPropagation()}
+  else if(e.key==='ArrowDown'){sel=0;render();root.focus();e.preventDefault()}e.stopPropagation()};
+ root.addEventListener('keydown',e=>{if(editing)return;const vis=visible(),x=vis[sel];
+  if(e.key==='ArrowDown'){sel=Math.min(sel+1,vis.length-1);render();e.preventDefault()}
+  else if(e.key==='ArrowUp'){if(sel<=0){sel=-1;render();inp.focus()}else{sel--;render()}e.preventDefault()}
+  else if(e.key===' '&&x){toggle(x);e.preventDefault()}
+  else if(e.key==='Enter'&&x){toggle(x);e.preventDefault()}
+  else if(e.key==='e'&&x){editing=x;render();e.preventDefault()}
+  else if(e.key==='s'&&x){x.star=!x.star;render()}
+  else if(e.key==='Delete'&&x)remove(x);
+  else if(e.ctrlKey&&e.key.toLowerCase()==='z'&&undo){const f=undo;undo=null;msg='';f();render()}});
+ render()});
+
+document.querySelectorAll('.cap').forEach(c=>c.onclick=()=>{const col=c.closest('.col');document.querySelectorAll('.col').forEach(x=>x.classList.toggle('picked',x===col));
+ if(window.brainstorm&&brainstorm.send)brainstorm.send({type:'click',choice:col.dataset.choice,text:c.firstChild.textContent});});
+document.querySelectorAll('#note .bt span').forEach(b=>b.onclick=()=>{const n=document.getElementById('note');n.classList.add('gone');document.getElementById('nres').textContent='✓ '+b.dataset.n;
+ setTimeout(()=>{n.classList.remove('gone');document.getElementById('nres').textContent=''},2200)});
+</script></body></html>
